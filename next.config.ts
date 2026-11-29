@@ -1,9 +1,13 @@
+
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["172.16.29.175"],
+
   images: {
     unoptimized: true,
   },
+
   turbopack: {
     rules: {
       "*.css": {

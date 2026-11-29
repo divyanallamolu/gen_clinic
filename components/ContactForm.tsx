@@ -14,6 +14,7 @@ const INITIAL_FORM: ContactPayload = {
   email: "",
   subject: "",
   message: "",
+  website: "",
 };
 
 export function ContactForm() {
@@ -43,23 +44,28 @@ export function ContactForm() {
     setIsSubmitting(true);
 
     try {
-      // Phase 2 integration hook:
-      // Configure NEXT_PUBLIC_CONTACT_ENDPOINT (e.g., '/.netlify/functions/contact'
-      // or a Supabase / Next.js API route) when backend persistence is enabled.
-      const endpoint = process.env.NEXT_PUBLIC_CONTACT_ENDPOINT;
+      const endpoint =
+        process.env.NEXT_PUBLIC_CONTACT_ENDPOINT || "/api/contact";
 
-      if (endpoint) {
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formData),
-        });
-        if (!res.ok) {
-          throw new Error("Unable to send message right now.");
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+
+      const result = (await res.json()) as {
+        success?: boolean;
+        message?: string;
+        errors?: FieldErrors<ContactPayload>;
+      };
+
+      if (!res.ok || !result.success) {
+        if (result.errors) {
+          setErrors(result.errors);
         }
-      } else {
-        // Phase 1 simulated network delay; no external database or API connected yet.
-        await new Promise((resolve) => setTimeout(resolve, 450));
+        throw new Error(
+          result.message || "Unable to send message right now. Please try again."
+        );
       }
 
       setSubmitted(true);
@@ -106,6 +112,20 @@ export function ContactForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      {/* Honeypot field for basic spam protection */}
+      <div className="hidden" aria-hidden="true">
+        <label htmlFor="contact-website">Website</label>
+        <input
+          id="contact-website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={formData.website ?? ""}
+          onChange={(e) => handleChange("website", e.target.value)}
+        />
+      </div>
+
       {submitError && (
         <div
           role="alert"

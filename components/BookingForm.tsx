@@ -5,17 +5,11 @@ import { useRouter } from "next/navigation";
 import { CalendarCheck, Loader2 } from "lucide-react";
 import { BOOKING_SERVICE_OPTIONS } from "@/lib/services";
 import {
+  BOOKING_TIME_SLOTS,
   validateBookingPayload,
   type BookingPayload,
   type FieldErrors,
 } from "@/lib/validation";
-
-const TIME_SLOTS = [
-  "Morning (9:00 AM – 12:00 PM)",
-  "Afternoon (12:00 PM – 4:00 PM)",
-  "Evening (4:00 PM – 7:00 PM)",
-  "Late Evening (7:00 PM – 9:00 PM)",
-];
 
 const INITIAL_BOOKING: BookingPayload = {
   fullName: "",
@@ -26,6 +20,7 @@ const INITIAL_BOOKING: BookingPayload = {
   preferredTime: "",
   notes: "",
   consent: false,
+  website: "",
 };
 
 export function BookingForm() {
@@ -95,6 +90,20 @@ export function BookingForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
+      {/* Honeypot field for basic spam protection */}
+      <div className="hidden" aria-hidden="true">
+        <label htmlFor="booking-website">Website</label>
+        <input
+          id="booking-website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={formData.website ?? ""}
+          onChange={(e) => handleFieldChange("website", e.target.value)}
+        />
+      </div>
+
       {submitError && (
         <div
           role="alert"
@@ -274,7 +283,7 @@ export function BookingForm() {
             className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
           >
             <option value="">Choose a time slot...</option>
-            {TIME_SLOTS.map((slot) => (
+            {BOOKING_TIME_SLOTS.map((slot) => (
               <option key={slot} value={slot}>
                 {slot}
               </option>

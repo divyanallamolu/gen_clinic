@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { PublicOnly } from "@/components/PublicOnly";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { CLINIC } from "@/lib/clinic";
 import { ALL_SERVICES } from "@/lib/services";
@@ -108,12 +109,16 @@ export default function RootLayout({
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
-        <Navbar />
+        <PublicOnly>
+          <Navbar />
+        </PublicOnly>
         <main id="main-content" className="flex-1">
           {children}
         </main>
-        <Footer />
-        <WhatsAppButton />
+        <PublicOnly>
+          <Footer />
+          <WhatsAppButton />
+        </PublicOnly>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
