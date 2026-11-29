@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="640" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0FDFA" />
+      <stop offset="100%" stop-color="#E0F2FE" />
+    </linearGradient>
+    <linearGradient id="tealGrad" x1="160" y1="80" x2="480" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F766E" />
+      <stop offset="100%" stop-color="#0E7490" />
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" rx="32" fill="url(#bgGrad)" />
+  <circle cx="520" cy="96" r="64" fill="#CCFBF1" opacity="0.8" />
+  <circle cx="110" cy="390" r="80" fill="#BAE6FD" opacity="0.6" />
+  <!-- Clinic suite card -->
+  <rect x="72" y="72" width="496" height="336" rx="24" fill="#FFFFFF" stroke="#CCFBF1" stroke-width="2" />
+  <!-- Left illustration: Modern Tooth + Laser Glow -->
+  <rect x="104" y="108" width="208" height="264" rx="20" fill="#F0FDFA" />
+  <circle cx="208" cy="222" r="76" fill="#CCFBF1" opacity="0.6" />
+  <path
+    d="M174 166C156 166 144 180 144 199C144 221 155 240 162 263C167 278 171 288 180 288C188 288 192 275 196 261C200 248 204 241 208 241C212 241 216 248 220 261C224 275 228 288 236 288C245 288 249 278 254 263C261 240 272 221 272 199C272 180 260 166 242 166C229 166 218 172 208 172C198 172 187 166 174 166Z"
+    fill="url(#tealGrad)"
+  />
+  <path d="M248 142L252 152L262 156L252 160L248 170L244 160L234 156L244 152L248 142Z" fill="#0D9488" />
+  <!-- Right info blocks representing care pillars -->
+  <rect x="336" y="116" width="196" height="68" rx="14" fill="#F8FAFC" stroke="#E2E8F0" />
+  <circle cx="368" cy="150" r="16" fill="#CCFBF1" />
+  <path d="M362 150L366 154L375 145" stroke="#0F766E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="396" y="138" width="112" height="10" rx="5" fill="#0F172A" opacity="0.82" />
+  <rect x="396" y="156" width="84" height="8" rx="4" fill="#64748B" opacity="0.55" />
+
+  <rect x="336" y="204" width="196" height="68" rx="14" fill="#F8FAFC" stroke="#E2E8F0" />
+  <circle cx="368" cy="238" r="16" fill="#E0F2FE" />
+  <circle cx="368" cy="238" r="6" fill="#0284C7" />
+  <rect x="396" y="226" width="120" height="10" rx="5" fill="#0F172A" opacity="0.82" />
+  <rect x="396" y="244" width="92" height="8" rx="4" fill="#64748B" opacity="0.55" />
+
+  <rect x="336" y="292" width="196" height="72" rx="14" fill="#0F766E" />
+  <rect x="356" y="314" width="126" height="10" rx="5" fill="#FFFFFF" opacity="0.95" />
+  <rect x="356" y="334" width="96" height="8" rx="4" fill="#99F6E4" opacity="0.9" />
+</svg>

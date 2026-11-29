@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" fill="none">
+  <rect width="600" height="400" rx="28" fill="#E0F2FE" />
+  <circle cx="120" cy="96" r="64" fill="#BAE6FD" opacity="0.7" />
+  <circle cx="490" cy="312" r="76" fill="#CCFBF1" opacity="0.85" />
+  <rect x="56" y="56" width="488" height="288" rx="22" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="2" />
+  <circle cx="182" cy="200" r="82" fill="#F0FDFA" stroke="#99F6E4" stroke-width="2" />
+  <circle cx="182" cy="200" r="46" fill="#0D9488" opacity="0.16" />
+  <path
+    d="M182 146L190 176L220 184L190 192L182 222L174 192L144 184L174 176L182 146Z"
+    fill="#0F766E"
+  />
+  <path
+    d="M214 214L218 225L229 229L218 233L214 244L210 233L199 229L210 225L214 214Z"
+    fill="#0284C7"
+  />
+  <rect x="296" y="114" width="212" height="22" rx="8" fill="#0F172A" opacity="0.85" />
+  <rect x="296" y="152" width="188" height="12" rx="6" fill="#64748B" opacity="0.55" />
+  <rect x="296" y="176" width="164" height="12" rx="6" fill="#64748B" opacity="0.45" />
+  <rect x="296" y="218" width="212" height="96" rx="16" fill="#F0FDFA" stroke="#99F6E4" />
+  <rect x="318" y="242" width="144" height="12" rx="6" fill="#0F766E" opacity="0.85" />
+  <rect x="318" y="268" width="112" height="10" rx="5" fill="#0E7490" opacity="0.6" />
+</svg>
