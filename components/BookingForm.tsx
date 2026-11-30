@@ -55,7 +55,7 @@ export function BookingForm() {
     setIsSubmitting(true);
 
     try {
-      // Phase 2 note: NEXT_PUBLIC_BOOKING_ENDPOINT can point to a Netlify function
+      // Phase 2 note: NEXT_PUBLIC_BOOKING_ENDPOINT can point to a Vercel Serverless Function
       // or external endpoint if needed; defaults to Next.js /api/booking route.
       const endpoint =
         process.env.NEXT_PUBLIC_BOOKING_ENDPOINT || "/api/booking";

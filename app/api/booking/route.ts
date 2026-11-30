@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sendEmailNotification } from "@/lib/email/sendEmail";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { isSameOriginRequest } from "@/lib/supabase/admin-auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -90,7 +91,7 @@ export async function POST(request: Request) {
     const normalizedPhone = normalizeIndianPhone(payload.phone);
     const supabase = createServerSupabaseClient();
 
-    // Create a linked lead record so every booking appears in the clinic CRM pipeline
+    // 1. Create linked CRM lead (Phase 2 schema relation)
     let leadId: string | null = null;
     const { data: leadRow, error: leadError } = await supabase
       .from("leads")
@@ -103,31 +104,38 @@ export async function POST(request: Request) {
         source: "website_booking_form",
         status: "booked",
         priority: "normal",
+        email_delivery_status: "pending",
       })
       .select("id")
       .single();
 
     if (leadError) {
-      console.error("[Booking API] Failed to create linked lead:", leadError);
+      console.error("[Booking API] Failed to create linked lead in Supabase:", leadError);
     } else if (leadRow?.id) {
       leadId = leadRow.id;
     }
 
-    const { error: bookingError } = await supabase.from("bookings").insert({
-      lead_id: leadId,
-      full_name: payload.fullName,
-      phone: normalizedPhone,
-      email: payload.email || null,
-      service_needed: payload.serviceNeeded,
-      preferred_date: payload.preferredDate,
-      preferred_time: payload.preferredTime,
-      message: payload.notes || null,
-      source: "website_booking_form",
-      status: "pending",
-    });
+    // 2. Insert booking record with email_delivery_status = 'pending'
+    const { data: bookingRow, error: bookingError } = await supabase
+      .from("bookings")
+      .insert({
+        lead_id: leadId,
+        full_name: payload.fullName,
+        phone: normalizedPhone,
+        email: payload.email || null,
+        service_needed: payload.serviceNeeded,
+        preferred_date: payload.preferredDate,
+        preferred_time: payload.preferredTime,
+        message: payload.notes || null,
+        source: "website_booking_form",
+        status: "pending",
+        email_delivery_status: "pending",
+      })
+      .select("id")
+      .single();
 
     if (bookingError) {
-      console.error("[Booking API] Failed to insert booking:", bookingError);
+      console.error("[Booking API] Failed to insert booking in Supabase:", bookingError);
       return NextResponse.json(
         {
           success: false,
@@ -138,10 +146,65 @@ export async function POST(request: Request) {
       );
     }
 
+    // 3. Dispatch automated emails via Google Apps Script Web App
+    const emailResult = await sendEmailNotification({
+      submissionType: "booking",
+      fullName: payload.fullName,
+      phone: normalizedPhone,
+      email: payload.email || null,
+      serviceNeeded: payload.serviceNeeded,
+      preferredDate: payload.preferredDate,
+      preferredTime: payload.preferredTime,
+      message: payload.notes || null,
+      submittedAt: new Date().toISOString(),
+    });
+
+    // 4. Update delivery status on database records
+    const updatePayload: {
+      email_delivery_status: "sent" | "failed" | "skipped" | "pending";
+      acknowledgement_email_sent_at?: string;
+    } = {
+      email_delivery_status: emailResult.status,
+    };
+
+    if (emailResult.customerEmailSent) {
+      updatePayload.acknowledgement_email_sent_at = new Date().toISOString();
+    }
+
+    if (bookingRow?.id) {
+      const { error: updateBookingErr } = await supabase
+        .from("bookings")
+        .update(updatePayload)
+        .eq("id", bookingRow.id);
+
+      if (updateBookingErr) {
+        console.error(
+          "[Booking API] Supabase update failure on bookings email_delivery_status:",
+          updateBookingErr
+        );
+      }
+    }
+
+    if (leadId) {
+      const { error: updateLeadErr } = await supabase
+        .from("leads")
+        .update(updatePayload)
+        .eq("id", leadId);
+
+      if (updateLeadErr) {
+        console.error(
+          "[Booking API] Supabase update failure on leads email_delivery_status:",
+          updateLeadErr
+        );
+      }
+    }
+
+    // 5. Always return successful confirmation to the customer
     return NextResponse.json(
       {
         success: true,
         message: "Appointment request received.",
+        email_delivery_status: emailResult.status,
         data: {
           fullName: payload.fullName,
           serviceNeeded: payload.serviceNeeded,

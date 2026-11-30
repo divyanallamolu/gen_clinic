@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sendEmailNotification } from "@/lib/email/sendEmail";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { isSameOriginRequest } from "@/lib/supabase/admin-auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -81,7 +82,8 @@ export async function POST(request: Request) {
     const normalizedPhone = normalizeIndianPhone(payload.phone);
     const supabase = createServerSupabaseClient();
 
-    const { error: messageError } = await supabase
+    // 1. Save into contact_messages only (no duplicate lead insertion)
+    const { data: messageRow, error: messageError } = await supabase
       .from("contact_messages")
       .insert({
         full_name: payload.fullName,
@@ -91,7 +93,10 @@ export async function POST(request: Request) {
         message: payload.message,
         source: "website_contact_form",
         status: "new",
-      });
+        email_delivery_status: "pending",
+      })
+      .select("id")
+      .single();
 
     if (messageError) {
       console.error("[Contact API] Failed to insert contact_messages:", messageError);
@@ -105,25 +110,49 @@ export async function POST(request: Request) {
       );
     }
 
-    const { error: leadError } = await supabase.from("leads").insert({
-      full_name: payload.fullName,
+    // 2. Dispatch email notifications (business alert + customer ACK)
+    const emailResult = await sendEmailNotification({
+      submissionType: "contact_message",
+      fullName: payload.fullName,
       phone: normalizedPhone,
       email: payload.email || null,
-      service_needed: payload.subject || null,
+      serviceNeeded: payload.subject || null,
       message: payload.message,
-      source: "website_contact_form",
-      status: "new",
-      priority: "normal",
+      submittedAt: new Date().toISOString(),
     });
 
-    if (leadError) {
-      console.error("[Contact API] Failed to insert lead record:", leadError);
+    // 3. Update delivery tracking in contact_messages
+    const updatePayload: {
+      email_delivery_status: string;
+      acknowledgement_email_sent_at?: string;
+    } = {
+      email_delivery_status: emailResult.status,
+    };
+
+    if (emailResult.customerEmailSent) {
+      updatePayload.acknowledgement_email_sent_at = new Date().toISOString();
     }
 
+    if (messageRow?.id) {
+      const { error: updateErr } = await supabase
+        .from("contact_messages")
+        .update(updatePayload)
+        .eq("id", messageRow.id);
+
+      if (updateErr) {
+        console.error(
+          "[Contact API] Failed to update email delivery status on contact_messages:",
+          updateErr
+        );
+      }
+    }
+
+    // Return success to the visitor regardless of email delivery outcome
     return NextResponse.json(
       {
         success: true,
         message: "Thank you for reaching out. Our team will get back to you shortly.",
+        email_delivery_status: emailResult.status,
       },
       { status: 200 }
     );

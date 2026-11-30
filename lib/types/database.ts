@@ -29,6 +29,14 @@ export const CONTACT_MESSAGE_STATUSES = [
 ] as const;
 export type ContactMessageStatus = (typeof CONTACT_MESSAGE_STATUSES)[number];
 
+export const EMAIL_DELIVERY_STATUSES = [
+  "sent",
+  "failed",
+  "skipped",
+  "pending",
+] as const;
+export type EmailDeliveryStatus = (typeof EMAIL_DELIVERY_STATUSES)[number];
+
 export interface LeadRecord {
   id: string;
   full_name: string;
@@ -43,6 +51,9 @@ export interface LeadRecord {
   notes: string | null;
   created_at: string;
   updated_at: string;
+  follow_up_sent_at?: string | null;
+  acknowledgement_email_sent_at?: string | null;
+  email_delivery_status?: EmailDeliveryStatus | null;
 }
 
 export interface BookingRecord {
@@ -60,6 +71,9 @@ export interface BookingRecord {
   admin_notes: string | null;
   created_at: string;
   updated_at: string;
+  follow_up_sent_at?: string | null;
+  acknowledgement_email_sent_at?: string | null;
+  email_delivery_status?: EmailDeliveryStatus | null;
 }
 
 export interface ContactMessageRecord {
@@ -73,4 +87,7 @@ export interface ContactMessageRecord {
   status: ContactMessageStatus;
   created_at: string;
   updated_at: string;
+  follow_up_sent_at?: string | null;
+  acknowledgement_email_sent_at?: string | null;
+  email_delivery_status?: EmailDeliveryStatus | null;
 }

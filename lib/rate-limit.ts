@@ -4,7 +4,7 @@ interface RateLimitEntry {
 }
 
 // TODO (Production Scaling): Replace this in-memory store with a distributed rate limiter
-// (e.g. Upstash Redis or Netlify Edge Rate Limiting) if deploying across multiple serverless instances.
+// (e.g. Upstash Redis or Vercel KV / Edge Middleware) if deploying across multiple serverless instances.
 const rateLimitStore = new Map<string, RateLimitEntry>();
 
 export interface RateLimitResult {
