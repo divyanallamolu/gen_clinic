@@ -1,19 +1,17 @@
 /**
  * Google Apps Script Email Dispatcher (Server-Side Only)
  *
- * Dispatches clinic notifications and customer acknowledgements via
- * an authenticated Google Apps Script Web App endpoint.
- *
- * Requirements:
- * - Server-side only (never exposed to client-side code).
- * - Exact field names: submissionType, fullName, phone, email, serviceNeeded,
- *   preferredDate, preferredTime, message, submittedAt, adminDashboardUrl, sharedSecret.
- * - Sends sharedSecret in the JSON body.
- * - Maximum 2 retries with exponential backoff on failure.
- * - Request timeout to avoid hanging serverless functions on Vercel.
- * - Graceful fallback: returns status "skipped" if not configured.
- * - Never leaks secrets or raw errors to public clients.
+ * Operating Modes via EMAIL_MODE (mock | live):
+ * - mock (default): Never sends emails to real patients or the original clinic.
+ *   Simulates email acknowledgements and follow-up tracking in Supabase.
+ *   Optional opt-in testing: set DEMO_EMAIL_SEND_ENABLED=true and DEMO_TEST_EMAIL=<your-email>
+ *   to route demo emails exclusively to the developer-owned test address.
+ * - live: Dispatches notifications via Google Apps Script Web App.
+ *   Never silently falls back to mock on failure.
  */
+
+import type { EmailDeliveryStatus } from "@/lib/types/database";
+import { isValidEmail } from "@/lib/validation";
 
 export type SubmissionType = "booking" | "contact_message" | "lead";
 
@@ -32,8 +30,10 @@ export interface SendEmailPayload {
 
 export interface SendEmailResult {
   success: boolean;
-  status: "sent" | "failed" | "skipped";
+  status: EmailDeliveryStatus;
   customerEmailSent: boolean;
+  simulated: boolean;
+  simulationSummary?: string;
   error?: string;
 }
 
@@ -45,18 +45,81 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+export function getEmailMode(): "mock" | "live" {
+  const raw = process.env.EMAIL_MODE?.trim().toLowerCase();
+  return raw === "live" ? "live" : "mock";
+}
+
 export async function sendEmailNotification(
   payload: SendEmailPayload
 ): Promise<SendEmailResult> {
+  const emailMode = getEmailMode();
+  const demoSendEnabled =
+    process.env.DEMO_EMAIL_SEND_ENABLED?.trim().toLowerCase() === "true";
+  const demoTestEmail = process.env.DEMO_TEST_EMAIL?.trim() || "";
+
+  // Demo / Mock Email Mode
+  if (emailMode === "mock") {
+    const hasOptInTestEmail =
+      demoSendEnabled && Boolean(demoTestEmail) && isValidEmail(demoTestEmail);
+
+    if (!hasOptInTestEmail) {
+      const acknowledgementNote = payload.email
+        ? `Simulated patient acknowledgement for ${payload.email} (notice: appointment not yet confirmed).`
+        : "No patient email provided; simulated clinic notification only.";
+
+      const summary = `[SIMULATED EMAIL] ${payload.submissionType} notification & follow-up task logged for ${payload.fullName}. ${acknowledgementNote}`;
+      console.info(`[sendEmail] ${summary}`);
+
+      return {
+        success: true,
+        status: "simulated",
+        customerEmailSent: Boolean(payload.email),
+        simulated: true,
+        simulationSummary: summary,
+      };
+    }
+
+    // Opt-in developer test email mode: send ONLY to DEMO_TEST_EMAIL
+    const webAppUrl = process.env.APPS_SCRIPT_WEB_APP_URL?.trim();
+    const sharedSecret = process.env.APPS_SCRIPT_SHARED_SECRET?.trim();
+    if (!webAppUrl || !sharedSecret) {
+      const summary =
+        "[SIMULATED EMAIL] DEMO_EMAIL_SEND_ENABLED=true, but Apps Script credentials are not set; simulated locally.";
+      console.info(`[sendEmail] ${summary}`);
+      return {
+        success: true,
+        status: "simulated",
+        customerEmailSent: false,
+        simulated: true,
+        simulationSummary: summary,
+      };
+    }
+
+    const testResult = await dispatchToAppsScript({
+      webAppUrl,
+      sharedSecret,
+      payload: {
+        ...payload,
+        email: demoTestEmail,
+        fullName: `[DEMO TEST] ${payload.fullName}`,
+      },
+      testRecipientOnly: demoTestEmail,
+    });
+
+    return {
+      ...testResult,
+      simulated: true,
+      simulationSummary: testResult.success
+        ? `[DEMO TEST EMAIL] Dispatched exclusively to configured DEMO_TEST_EMAIL.`
+        : `[DEMO TEST EMAIL FAILED] ${testResult.error || "Apps Script request failed."}`,
+    };
+  }
+
+  // Live Email Mode
   const webAppUrl = process.env.APPS_SCRIPT_WEB_APP_URL?.trim();
   const sharedSecret = process.env.APPS_SCRIPT_SHARED_SECRET?.trim();
-  const adminDashboardUrl =
-    process.env.ADMIN_DASHBOARD_URL?.trim() ||
-    (process.env.NEXT_PUBLIC_SITE_URL
-      ? `${process.env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "")}/admin`
-      : "https://abrahamsdentalclinic.com/admin");
 
-  // Validate presence of required environment variables
   if (!webAppUrl || !sharedSecret) {
     if (!webAppUrl) {
       console.error(
@@ -72,18 +135,44 @@ export async function sendEmailNotification(
       success: false,
       status: "skipped",
       customerEmailSent: false,
+      simulated: false,
       error: "Apps Script integration not configured in environment.",
     };
   }
 
+  const liveRes = await dispatchToAppsScript({
+    webAppUrl,
+    sharedSecret,
+    payload,
+  });
+
+  return {
+    ...liveRes,
+    simulated: false,
+  };
+}
+
+async function dispatchToAppsScript(params: {
+  webAppUrl: string;
+  sharedSecret: string;
+  payload: SendEmailPayload;
+  testRecipientOnly?: string;
+}): Promise<Omit<SendEmailResult, "simulated">> {
+  const { webAppUrl, sharedSecret, payload, testRecipientOnly } = params;
+
+  const adminDashboardUrl =
+    process.env.ADMIN_DASHBOARD_URL?.trim() ||
+    (process.env.NEXT_PUBLIC_SITE_URL
+      ? `${process.env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "")}/admin`
+      : "http://localhost:3000/admin");
+
   if (!webAppUrl.includes("/exec")) {
     console.warn(
-      "[sendEmail] Warning: APPS_SCRIPT_WEB_APP_URL does not contain '/exec'. Web App URLs typically end with '/exec'."
+      "[sendEmail] Warning: APPS_SCRIPT_WEB_APP_URL does not contain '/exec'."
     );
   }
 
-  // Exact JSON payload matching Google Apps Script specification
-  const requestBody = {
+  const requestBody: Record<string, unknown> = {
     submissionType: payload.submissionType,
     fullName: payload.fullName,
     phone: payload.phone,
@@ -96,6 +185,10 @@ export async function sendEmailNotification(
     adminDashboardUrl: payload.adminDashboardUrl || adminDashboardUrl,
     sharedSecret,
   };
+
+  if (testRecipientOnly) {
+    requestBody.testRecipientEmail = testRecipientOnly;
+  }
 
   let lastError = "";
 
@@ -118,17 +211,15 @@ export async function sendEmailNotification(
 
       const responseText = await response.text().catch(() => "");
 
-      // Handle HTTP status errors
       if (!response.ok) {
         console.error(
-          `[sendEmail] Apps Script responded with HTTP ${response.status} ${response.statusText}. Response body: ${responseText.slice(0, 300)}`
+          `[sendEmail] Apps Script responded with HTTP ${response.status} ${response.statusText}.`
         );
         throw new Error(
           `Apps Script HTTP ${response.status} ${response.statusText}`
         );
       }
 
-      // Parse JSON response safely
       let result: {
         success?: boolean;
         customerEmailSent?: boolean;
@@ -140,14 +231,11 @@ export async function sendEmailNotification(
         result = JSON.parse(responseText);
       } catch {
         console.error(
-          `[sendEmail] Apps Script returned non-JSON response (HTTP ${response.status}): ${responseText.slice(0, 300)}`
+          `[sendEmail] Apps Script returned non-JSON response (HTTP ${response.status}).`
         );
-        throw new Error(
-          `Apps Script returned non-JSON response: ${responseText.slice(0, 100)}`
-        );
+        throw new Error("Apps Script returned non-JSON response");
       }
 
-      // Check explicit success: true
       if (result && result.success === true) {
         return {
           success: true,
@@ -188,7 +276,7 @@ export async function sendEmailNotification(
   }
 
   console.error(
-    `[sendEmail] All ${MAX_RETRIES + 1} email delivery attempts to Apps Script failed. Last error: ${lastError}`
+    `[sendEmail] All ${MAX_RETRIES + 1} email delivery attempts to Apps Script failed.`
   );
 
   return {

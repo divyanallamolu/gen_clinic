@@ -14,7 +14,6 @@ import {
   ShieldCheck,
   Sparkles,
   Stethoscope,
-  Star,
 } from "lucide-react";
 import { Hero } from "@/components/Hero";
 import { SectionHeading } from "@/components/SectionHeading";
@@ -22,48 +21,48 @@ import { ServiceCard } from "@/components/ServiceCard";
 import { TestimonialCard } from "@/components/TestimonialCard";
 import { FAQAccordion } from "@/components/FAQAccordion";
 import { CTASection } from "@/components/CTASection";
-import { CLINIC, getWhatsAppBookingUrl } from "@/lib/clinic";
+import { CLINIC } from "@/lib/clinic";
 import { AESTHETIC_SERVICES, DENTAL_SERVICES } from "@/lib/services";
 import { TESTIMONIALS } from "@/lib/testimonials";
 import { FAQS } from "@/lib/faqs";
 
 export const metadata: Metadata = {
-  title: `${CLINIC.name} | Dental, Laser & Aesthetic Care in Chirala`,
+  title: `${CLINIC.name} | Educational Software Demonstration`,
   description:
-    "Healthy Smile. Confident You. Visit Abraham’s Dental and Aesthetic Clinic (Saviour Prakash Danta Vaidyasala) in Perala, Chirala for painless Laser RCT, Dental Implants, HydraFacial, Laser Skin Care & PRP Hair Therapy.",
+    "GenClinic Demo Dental & Aesthetic Clinic — Educational Next.js, Supabase, Email & WhatsApp Cloud API workflow demonstration.",
   openGraph: {
-    title: `${CLINIC.name} | Healthy Smile. Confident You.`,
+    title: `${CLINIC.name} | ${CLINIC.tagline}`,
     description:
-      "Advanced Dental, Laser & Aesthetic Care in Chirala — Painless treatments, modern equipment, and 13+ years of trusted family care.",
+      "Independent educational clinic booking, CRM, and WhatsApp automation simulator.",
   },
 };
 
 const QUICK_HIGHLIGHTS = [
   {
-    title: "Painless Laser Dentistry",
+    title: "Online Appointment Demo",
     description:
-      "Single-sitting Laser RCT, comfortable extractions, and gentle care designed to ease dental anxiety.",
+      "Synthetic booking form with input validation, Supabase persistence, and simulated email acknowledgement.",
     icon: ShieldCheck,
     accent: "bg-teal-50 text-teal-700",
   },
   {
-    title: "Implants & Smile Design",
+    title: "Sample Dental & Smile Catalog",
     description:
-      "Permanent dental implants, ceramic & zirconia crowns, braces, and tailored smile designing.",
+      "Illustrative dental implant, root canal, crown, and orthodontic service cards.",
     icon: Stethoscope,
     accent: "bg-sky-50 text-sky-700",
   },
   {
-    title: "Skin, Laser & Hair Aesthetics",
+    title: "Sample Aesthetic Catalog",
     description:
-      "HydraFacial, laser pigmentation care, tattoo removal, and PRP hair restoration under one roof.",
+      "Illustrative skin, laser, and PRP hair therapy service cards for multi-specialty clinic UI testing.",
     icon: Sparkles,
     accent: "bg-teal-50 text-teal-700",
   },
   {
-    title: "Community & Family Care",
+    title: "WhatsApp Simulation Inbox",
     description:
-      "Ethical treatment plans, ₹200 consultation, and free primary check-ups for eligible community groups.",
+      "Protected admin inbox with mock confirmation templates, inbound message simulator, and 24-hour window controls.",
     icon: HeartHandshake,
     accent: "bg-sky-50 text-sky-700",
   },
@@ -71,24 +70,24 @@ const QUICK_HIGHLIGHTS = [
 
 const WHY_CHOOSE_US = [
   {
-    title: "13+ Years of Clinical Trust (Est. 2013)",
+    title: "Dual-Mode Provider Architecture",
     description:
-      "Led by Dr. Abraham Blessy Babu (BDS, 2011) alongside Dr. Sajna, delivering ethical, evidence-based care for Chirala families.",
+      "Cleanly switches between WHATSAPP_MODE=mock (zero-cost demo) and WHATSAPP_MODE=live (official Meta Cloud API).",
   },
   {
-    title: "Modern Laser & Digital Equipment",
+    title: "24-Hour Service Window Enforcement",
     description:
-      "Advanced laser dentistry and medical-grade aesthetic technology for faster, cleaner, and more comfortable procedures.",
+      "Demonstrates WhatsApp's 24-hour customer service window with simulated open and expired state testing.",
   },
   {
-    title: "Dental & Aesthetics Together",
+    title: "Row Level Security & Auth",
     description:
-      "Complete oral healthcare plus HydraFacial, pigmentation lasers, tattoo removal, and PRP hair therapy at one convenient location.",
+      "Protected admin dashboard powered by Supabase Auth and server-side service-role database access.",
   },
   {
-    title: "Transparent & Accessible Pricing",
+    title: "Privacy-First Educational Demo",
     description:
-      "Initial consultation at ₹200, clear treatment estimates before starting, and UPI/Google Pay/cash acceptance.",
+      "Uses synthetic demo patients and disables external calling, emailing, and messaging by default.",
   },
 ];
 
@@ -102,16 +101,16 @@ export default function HomePage() {
     <>
       <Hero />
 
-      {/* Quick Service Highlights */}
+      {/* Quick Highlights */}
       <section
         aria-labelledby="highlights-heading"
         className="border-y border-slate-100 bg-white py-14 sm:py-20"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            eyebrow="Comprehensive Care"
-            title="Modern Dentistry & Aesthetics Under One Roof"
-            description="Also known locally as Saviour Prakash Danta Vaidyasala, our clinic brings together painless dental treatments and safe skin & hair rejuvenation in Chirala."
+            eyebrow="Platform Capabilities"
+            title="Clinic Booking & WhatsApp Automation Simulator"
+            description="GenClinic Demo showcases an end-to-end patient booking workflow, staff CRM dashboard, and simulated WhatsApp Cloud API conversation inbox."
           />
 
           <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -141,9 +140,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Why Choose Us */}
+      {/* Architecture & Demo Practitioners */}
       <section
-        aria-labelledby="why-choose-us"
+        aria-labelledby="demo-architecture"
         className="bg-gradient-to-b from-slate-50 to-white py-14 sm:py-20"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -152,7 +151,7 @@ export default function HomePage() {
               <div className="overflow-hidden rounded-3xl border border-teal-100 bg-white p-4 shadow-lg">
                 <Image
                   src="/images/clinic-care.svg"
-                  alt="Illustration representing gentle ethical dental care and modern clinical equipment at Abraham's Dental and Aesthetic Clinic"
+                  alt="Illustration representing the GenClinic educational dental software demonstration"
                   className="h-auto w-full rounded-2xl"
                   width={600}
                   height={400}
@@ -165,7 +164,6 @@ export default function HomePage() {
                     {CLINIC.doctors[0].role}
                   </p>
                   <p className="mt-1 text-xs text-slate-600">
-                    {CLINIC.doctors[0].qualification} •{" "}
                     {CLINIC.doctors[0].registration}
                   </p>
                 </div>
@@ -175,9 +173,9 @@ export default function HomePage() {
             <div className="lg:col-span-7">
               <SectionHeading
                 align="left"
-                eyebrow="Why Choose Us"
-                title="Skillful, Ethical & Patient-First Care Since 2013"
-                description="Patients across Chirala trust Doctors Abraham and Sajna for clear explanations, gentle hands, and a calm, welcoming clinic atmosphere."
+                eyebrow="System Architecture"
+                title="Built for End-to-End Automation Testing Without Meta Verification"
+                description="Simulate appointment confirmations, patient replies, delivery statuses, and 24-hour WhatsApp reply windows safely inside your own Supabase project."
               />
 
               <div className="mt-8 grid gap-5 sm:grid-cols-2">
@@ -209,7 +207,7 @@ export default function HomePage() {
                   href="/about"
                   className="inline-flex items-center gap-2 text-sm font-semibold text-teal-800 hover:text-teal-950"
                 >
-                  <span>Meet our doctors &amp; read our clinic story</span>
+                  <span>Read about this educational demo</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
@@ -218,21 +216,21 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Featured Dental Services */}
+      {/* Sample Dental Services */}
       <section className="bg-white py-14 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
             <SectionHeading
               align="left"
-              eyebrow="Dental Care"
-              title="Featured Dental Services"
-              description="From painless single-sitting Laser Root Canals to permanent Dental Implants and smile straightening."
+              eyebrow="Sample Catalog A"
+              title="Sample Dental Services"
+              description="Illustrative dental treatment categories available in the demo booking dropdown."
             />
             <Link
               href="/services#dental-care"
               className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-teal-800 transition-colors hover:border-teal-300 hover:bg-teal-50"
             >
-              <span>View All Dental Services</span>
+              <span>View All Sample Dental</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -245,21 +243,21 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Featured Aesthetic Services */}
+      {/* Sample Aesthetic Services */}
       <section className="bg-sky-50/50 py-14 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
             <SectionHeading
               align="left"
-              eyebrow="Skin, Hair & Aesthetics"
-              title="Featured Aesthetic Treatments"
-              description="Safe, doctor-guided skin rejuvenation, laser pigmentation care, tattoo removal, and PRP hair restoration."
+              eyebrow="Sample Catalog B"
+              title="Sample Aesthetic Treatments"
+              description="Illustrative skin and hair aesthetic service categories for demonstration."
             />
             <Link
               href="/services#aesthetic-care"
               className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-sky-200 bg-white px-4 py-2.5 text-sm font-semibold text-teal-800 transition-colors hover:border-teal-300 hover:bg-teal-50"
             >
-              <span>View All Aesthetic Services</span>
+              <span>View All Sample Aesthetics</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -272,7 +270,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Community Care / Discounts */}
+      {/* Community Care Demo Tier */}
       <section className="bg-white py-14 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="rounded-3xl border border-teal-200 bg-gradient-to-r from-teal-50 via-white to-sky-50 p-8 shadow-sm sm:p-12">
@@ -283,7 +281,7 @@ export default function HomePage() {
                   <span>{CLINIC.communitySupport.title}</span>
                 </p>
                 <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-                  Accessible Dental Care for Every Section of Our Community
+                  Sample Concession &amp; Pricing Tiers
                 </h2>
                 <p className="mt-4 text-base leading-relaxed text-slate-700">
                   {CLINIC.communitySupport.summary}
@@ -293,14 +291,14 @@ export default function HomePage() {
                     href="/pricing"
                     className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-800"
                   >
-                    <span>View Pricing &amp; Concessions</span>
+                    <span>View Sample Pricing</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                   <Link
                     href="/book"
                     className="inline-flex items-center gap-2 rounded-xl border border-teal-700 bg-white px-5 py-3 text-sm font-semibold text-teal-800 transition-colors hover:bg-teal-50"
                   >
-                    <span>Book Primary Check-up</span>
+                    <span>Try Demo Booking</span>
                   </Link>
                 </div>
               </div>
@@ -308,7 +306,7 @@ export default function HomePage() {
               <div className="lg:col-span-5">
                 <div className="rounded-2xl border border-teal-100 bg-white p-6 shadow-xs">
                   <h3 className="text-base font-bold text-slate-900">
-                    Free Primary Check-ups &amp; Special Discounts For:
+                    Illustrative Concession Categories:
                   </h3>
                   <ul className="mt-4 space-y-3 text-sm text-slate-700">
                     {CLINIC.communitySupport.groups.map((group) => (
@@ -328,20 +326,16 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Testimonials Preview */}
+      {/* Sample Feedback Preview */}
       <section className="bg-slate-50/70 py-14 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3.5 py-1 text-xs font-semibold text-amber-900 ring-1 ring-amber-200">
-                <Star
-                  className="h-3.5 w-3.5 fill-amber-400 text-amber-500"
-                  aria-hidden="true"
-                />
-                <span>4.8★ Google Rating • 30+ Verified Patient Reviews</span>
+              <div className="inline-flex items-center gap-2 rounded-full bg-teal-50 px-3.5 py-1 text-xs font-semibold text-teal-900 ring-1 ring-teal-200">
+                <span>Sample Demonstration Feedback (Fictional Data)</span>
               </div>
               <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-                Trusted by Families Across Chirala
+                UI Component Preview Cards
               </h2>
             </div>
 
@@ -349,7 +343,7 @@ export default function HomePage() {
               href="/testimonials"
               className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-teal-800 hover:text-teal-950"
             >
-              <span>Read All Patient Reviews</span>
+              <span>View Sample Cards</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -366,9 +360,9 @@ export default function HomePage() {
       <section className="bg-white py-14 sm:py-20">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            eyebrow="Common Questions"
+            eyebrow="Demo Guide"
             title="Frequently Asked Questions"
-            description="Quick answers about our location, timings, painless root canal treatments, and combined dental & skin care."
+            description="Quick answers about how the GenClinic educational demonstration works."
           />
 
           <div className="mt-10">
@@ -380,7 +374,7 @@ export default function HomePage() {
               href="/faq"
               className="inline-flex items-center gap-2 text-sm font-semibold text-teal-800 hover:text-teal-950"
             >
-              <span>View all frequently asked questions</span>
+              <span>View all FAQs</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -390,16 +384,16 @@ export default function HomePage() {
       {/* Appointment CTA */}
       <CTASection />
 
-      {/* Contact & Location Section */}
+      {/* Fictional Demo Location Section */}
       <section className="border-t border-slate-100 bg-slate-50/70 py-14 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-8 lg:grid-cols-12">
             <div className="lg:col-span-6">
               <SectionHeading
                 align="left"
-                eyebrow="Visit Our Clinic"
-                title="Conveniently Located in Perala, Chirala"
-                description="Find us on Church Road, opposite St. Mark's Lutheran Church, with free street parking, restroom, and nursing room facilities."
+                eyebrow="Fictional Demo Profile"
+                title="Synthetic Clinic Metadata"
+                description="All contact details below are fictional placeholders used solely for demonstrating clinic software layouts."
               />
 
               <dl className="mt-8 space-y-5 text-sm text-slate-700 sm:text-base">
@@ -409,7 +403,9 @@ export default function HomePage() {
                     aria-hidden="true"
                   />
                   <div>
-                    <dt className="font-semibold text-slate-900">Address</dt>
+                    <dt className="font-semibold text-slate-900">
+                      Fictional Address
+                    </dt>
                     <dd className="mt-0.5">{CLINIC.address.full}</dd>
                   </div>
                 </div>
@@ -421,15 +417,10 @@ export default function HomePage() {
                   />
                   <div>
                     <dt className="font-semibold text-slate-900">
-                      Phone &amp; WhatsApp
+                      Synthetic Demo Phone
                     </dt>
-                    <dd className="mt-0.5">
-                      <a
-                        href={CLINIC.phoneHref}
-                        className="font-medium text-teal-800 hover:underline"
-                      >
-                        {CLINIC.phone}
-                      </a>
+                    <dd className="mt-0.5 text-slate-500">
+                      {CLINIC.phone} (External calling disabled in demo mode)
                     </dd>
                   </div>
                 </div>
@@ -440,15 +431,10 @@ export default function HomePage() {
                     aria-hidden="true"
                   />
                   <div>
-                    <dt className="font-semibold text-slate-900">Email</dt>
-                    <dd className="mt-0.5">
-                      <a
-                        href={CLINIC.emailHref}
-                        className="break-all font-medium text-teal-800 hover:underline"
-                      >
-                        {CLINIC.email}
-                      </a>
-                    </dd>
+                    <dt className="font-semibold text-slate-900">
+                      Synthetic Demo Email
+                    </dt>
+                    <dd className="mt-0.5 text-slate-500">{CLINIC.email}</dd>
                   </div>
                 </div>
 
@@ -459,7 +445,7 @@ export default function HomePage() {
                   />
                   <div>
                     <dt className="font-semibold text-slate-900">
-                      Working Hours
+                      Demo Working Hours
                     </dt>
                     <dd className="mt-0.5">{CLINIC.hours.summary}</dd>
                   </div>
@@ -467,77 +453,47 @@ export default function HomePage() {
               </dl>
 
               <div className="mt-8 flex flex-wrap gap-3">
-                <a
-                  href={CLINIC.address.googleMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  href="/book"
                   className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-800"
                 >
-                  <MapPin className="h-4 w-4" aria-hidden="true" />
-                  <span>Get Directions</span>
-                </a>
-                <a
-                  href={getWhatsAppBookingUrl()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-xl border border-teal-700 bg-white px-5 py-3 text-sm font-semibold text-teal-800 transition-colors hover:bg-teal-50"
-                >
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                  <span>Chat on WhatsApp</span>
-                </a>
+                  <span>Try Demo Booking</span>
+                </Link>
                 <Link
                   href="/contact"
                   className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
                 >
-                  <span>Send a Message</span>
+                  <span>Demo Contact Form</span>
                 </Link>
               </div>
             </div>
 
             <div className="lg:col-span-6">
-              <div className="flex h-full min-h-[320px] flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+              <div className="flex h-full min-h-[300px] flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
                 <div>
-                  <span className="inline-flex items-center rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
-                    Chirala Clinic Location
+                  <span className="inline-flex items-center rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900 ring-1 ring-amber-200">
+                    Educational Demo Notice
                   </span>
                   <h3 className="mt-4 text-xl font-bold text-slate-900">
                     {CLINIC.name}
                   </h3>
                   <p className="mt-1 text-sm font-medium text-teal-700">
-                    ({CLINIC.alternateName})
+                    {CLINIC.alternateName}
                   </p>
                   <p className="mt-4 text-sm leading-relaxed text-slate-600">
-                    Landmark: Opposite St. Mark&apos;s Lutheran Church on Church
-                    Road, Perala (Hyerpet), Chirala. Easily accessible from
-                    Perala and central Chirala with free street parking outside
-                    the clinic.
+                    {CLINIC.demoDisclaimer}
                   </p>
                 </div>
 
                 <div className="mt-6 rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50 to-sky-50 p-6">
-                  <div className="flex items-start gap-3">
-                    <MapPin
-                      className="mt-1 h-6 w-6 shrink-0 text-teal-700"
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <p className="font-semibold text-slate-900">
-                        {CLINIC.address.street}
-                      </p>
-                      <p className="text-sm text-slate-600">
-                        Chirala, Andhra Pradesh 523155
-                      </p>
-                      <a
-                        href={CLINIC.address.googleMapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-teal-800 hover:underline"
-                      >
-                        <span>Open in Google Maps</span>
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      </a>
-                    </div>
-                  </div>
+                  <p className="font-semibold text-slate-900">
+                    {CLINIC.address.street}
+                  </p>
+                  <p className="text-sm text-slate-600">
+                    {CLINIC.address.city}, {CLINIC.address.state}{" "}
+                    {CLINIC.address.postalCode}
+                  </p>
                 </div>
               </div>
             </div>

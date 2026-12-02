@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { sendEmailNotification } from "@/lib/email/sendEmail";
+import { getEmailMode, sendEmailNotification } from "@/lib/email/sendEmail";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { isSameOriginRequest } from "@/lib/supabase/admin-auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -10,6 +10,7 @@ import {
   validateContactPayload,
   type ContactPayload,
 } from "@/lib/validation";
+import { getWhatsAppMode } from "@/lib/whatsapp/provider";
 
 export async function POST(request: Request) {
   try {
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
         {
           success: false,
           message:
-            "Too many messages sent recently. Please wait a minute or call +91 9701942835.",
+            "Too many messages sent recently. Please wait a minute before trying again.",
         },
         {
           status: 429,
@@ -46,14 +47,14 @@ export async function POST(request: Request) {
       );
     }
 
-    // Honeypot spam protection: silently accept without writing to database
+    // Honeypot spam protection
     const honeypot = sanitizeText(body.website, 200);
     if (honeypot) {
       console.warn("[Contact API] Honeypot triggered; skipping persistence.");
       return NextResponse.json(
         {
           success: true,
-          message: "Thank you for your message. Our team will get back to you shortly.",
+          message: "Thank you for your demo message.",
         },
         { status: 200 }
       );
@@ -80,9 +81,12 @@ export async function POST(request: Request) {
     }
 
     const normalizedPhone = normalizeIndianPhone(payload.phone);
+    const isDemoSubmission =
+      getWhatsAppMode() === "mock" || getEmailMode() === "mock";
+
     const supabase = createServerSupabaseClient();
 
-    // 1. Save into contact_messages only (no duplicate lead insertion)
+    // 1. Save into contact_messages
     const { data: messageRow, error: messageError } = await supabase
       .from("contact_messages")
       .insert({
@@ -94,6 +98,7 @@ export async function POST(request: Request) {
         source: "website_contact_form",
         status: "new",
         email_delivery_status: "pending",
+        is_simulated: isDemoSubmission,
       })
       .select("id")
       .single();
@@ -103,14 +108,13 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           success: false,
-          message:
-            "We could not save your message right now. Please call or WhatsApp +91 9701942835.",
+          message: "We could not save your message right now. Please try again.",
         },
         { status: 500 }
       );
     }
 
-    // 2. Dispatch email notifications (business alert + customer ACK)
+    // 2. Dispatch or simulate email notifications
     const emailResult = await sendEmailNotification({
       submissionType: "contact_message",
       fullName: payload.fullName,
@@ -122,15 +126,27 @@ export async function POST(request: Request) {
     });
 
     // 3. Update delivery tracking in contact_messages
+    const nowIso = new Date().toISOString();
     const updatePayload: {
       email_delivery_status: string;
+      email_is_simulated: boolean;
+      email_simulated_at?: string;
+      email_simulation_summary?: string;
       acknowledgement_email_sent_at?: string;
     } = {
       email_delivery_status: emailResult.status,
+      email_is_simulated: emailResult.simulated,
     };
 
+    if (emailResult.simulated) {
+      updatePayload.email_simulated_at = nowIso;
+      if (emailResult.simulationSummary) {
+        updatePayload.email_simulation_summary = emailResult.simulationSummary;
+      }
+    }
+
     if (emailResult.customerEmailSent) {
-      updatePayload.acknowledgement_email_sent_at = new Date().toISOString();
+      updatePayload.acknowledgement_email_sent_at = nowIso;
     }
 
     if (messageRow?.id) {
@@ -147,12 +163,12 @@ export async function POST(request: Request) {
       }
     }
 
-    // Return success to the visitor regardless of email delivery outcome
     return NextResponse.json(
       {
         success: true,
-        message: "Thank you for reaching out. Our team will get back to you shortly.",
+        message: "Thank you for reaching out. Your demo message has been recorded.",
         email_delivery_status: emailResult.status,
+        email_simulated: emailResult.simulated,
       },
       { status: 200 }
     );
@@ -161,8 +177,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         success: false,
-        message:
-          "Something went wrong while sending your message. Please call +91 9701942835.",
+        message: "Something went wrong while sending your message. Please try again.",
       },
       { status: 500 }
     );

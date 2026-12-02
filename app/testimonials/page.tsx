@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarCheck, MessageCircle, Star } from "lucide-react";
+import { CalendarCheck, ShieldCheck } from "lucide-react";
 import { SectionHeading } from "@/components/SectionHeading";
 import { TestimonialCard } from "@/components/TestimonialCard";
 import { CTASection } from "@/components/CTASection";
-import { CLINIC, getWhatsAppBookingUrl } from "@/lib/clinic";
+import { CLINIC } from "@/lib/clinic";
 import { TESTIMONIALS } from "@/lib/testimonials";
 
 export const metadata: Metadata = {
-  title: "Testimonials",
+  title: "Sample Feedback",
   description:
-    "Read verified patient reviews (4.8★ Google Rating, 30+ reviews) for Abraham’s Dental and Aesthetic Clinic in Chirala — praising painless dental treatment, laser care, and Doctors Abraham & Sajna.",
+    "Fictional sample feedback cards used to demonstrate UI layout in the GenClinic educational software project.",
   openGraph: {
-    title: `Patient Testimonials (4.8★) | ${CLINIC.name}`,
+    title: `Sample Feedback | ${CLINIC.name}`,
     description:
-      "30+ verified patient reviews praising painless dentistry, modern laser equipment, and warm hospitality in Chirala.",
+      "Fictional UI demonstration cards for GenClinic Demo Dental & Aesthetic Clinic.",
   },
 };
 
@@ -25,21 +25,16 @@ export default function TestimonialsPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-4 py-1.5 text-sm font-bold text-amber-900 shadow-2xs">
-              <Star
-                className="h-4 w-4 fill-amber-400 text-amber-500"
-                aria-hidden="true"
-              />
-              <span>4.8★ Google Rating • 30+ Verified Patient Reviews</span>
+              <span>Sample Demonstration Feedback (Fictional Data)</span>
             </div>
 
             <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
-              What Our Patients Say
+              Sample UI Feedback Cards
             </h1>
             <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
-              Over 13 years of caring for families in Chirala, patients
-              consistently highlight our painless procedures, advanced laser
-              equipment, ethical approach, and attentive hospitality from Dr.
-              Abraham and Dr. Sajna.
+              The cards below contain fictional sample text for layout
+              demonstration only and do not represent real patient reviews or
+              verified ratings.
             </p>
 
             <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -48,17 +43,15 @@ export default function TestimonialsPage() {
                 className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-6 py-3 text-sm font-semibold text-white hover:bg-teal-800"
               >
                 <CalendarCheck className="h-4 w-4" aria-hidden="true" />
-                <span>Book Appointment</span>
+                <span>Try Demo Booking</span>
               </Link>
-              <a
-                href={getWhatsAppBookingUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href="/admin/conversations"
                 className="inline-flex items-center gap-2 rounded-xl border border-teal-700 bg-white px-6 py-3 text-sm font-semibold text-teal-800 hover:bg-teal-50"
               >
-                <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                <span>Chat on WhatsApp</span>
-              </a>
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                <span>Admin Simulator</span>
+              </Link>
             </div>
           </div>
         </div>
@@ -67,8 +60,8 @@ export default function TestimonialsPage() {
       <section className="bg-white py-12 sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            eyebrow="Verified Google Reviews"
-            title="Stories of Painless Dental & Laser Care"
+            eyebrow="Fictional Demo Samples"
+            title="Illustrative Feedback Layout"
           />
 
           <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">

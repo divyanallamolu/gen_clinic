@@ -6,17 +6,17 @@ import {
   MessageCircle,
   Phone,
 } from "lucide-react";
-import { CLINIC, getWhatsAppBookingUrl } from "@/lib/clinic";
+import { CLINIC } from "@/lib/clinic";
 
 const QUICK_LINKS = [
   { href: "/", label: "Home" },
-  { href: "/about", label: "About Us" },
-  { href: "/services", label: "Services" },
-  { href: "/pricing", label: "Pricing" },
-  { href: "/testimonials", label: "Testimonials" },
+  { href: "/about", label: "About Demo" },
+  { href: "/services", label: "Sample Services" },
+  { href: "/pricing", label: "Sample Pricing" },
+  { href: "/testimonials", label: "Sample Feedback" },
   { href: "/faq", label: "FAQ" },
-  { href: "/contact", label: "Contact" },
-  { href: "/book", label: "Book Appointment" },
+  { href: "/contact", label: "Demo Contact" },
+  { href: "/book", label: "Demo Booking" },
 ];
 
 const FEATURED_SERVICES = [
@@ -37,7 +37,7 @@ export function Footer() {
     <footer className="border-t border-slate-200 bg-slate-900 text-slate-300">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
-          {/* Clinic Info */}
+          {/* Clinic Demo Info */}
           <div>
             <Link
               href="/"
@@ -46,63 +46,11 @@ export function Footer() {
               {CLINIC.name}
             </Link>
             <p className="mt-1 text-sm font-medium text-teal-300">
-              Also known as {CLINIC.alternateName}
+              {CLINIC.alternateName}
             </p>
             <p className="mt-4 text-sm leading-relaxed text-slate-400">
-              Established in {CLINIC.establishedYear}, serving families in
-              Chirala with gentle dental care, laser dentistry, and safe skin &
-              hair aesthetic treatments.
+              {CLINIC.demoDisclaimer}
             </p>
-
-            {/* Social Placeholders */}
-            <div className="mt-6">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Connect With Us
-              </p>
-              <div className="mt-3 flex items-center gap-3">
-                <a
-                  href={getWhatsAppBookingUrl()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="WhatsApp"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-800 text-slate-300 transition-colors hover:bg-teal-700 hover:text-white"
-                >
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                </a>
-                <a
-                  href="#social-facebook-placeholder"
-                  aria-label="Facebook (coming soon)"
-                  title="Facebook page placeholder"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-800 text-slate-400 transition-colors hover:bg-slate-700 hover:text-white"
-                >
-                  <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
-                    <path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.6-1.5h1.7V4.9c-.3 0-1.3-.1-2.5-.1-2.4 0-4.1 1.5-4.1 4.2V11H7.5v3h2.7v8h3.3z" />
-                  </svg>
-                </a>
-                <a
-                  href="#social-instagram-placeholder"
-                  aria-label="Instagram (coming soon)"
-                  title="Instagram profile placeholder"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-800 text-slate-400 transition-colors hover:bg-slate-700 hover:text-white"
-                >
-                  <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-                  </svg>
-                </a>
-                <a
-                  href="#social-youtube-placeholder"
-                  aria-label="YouTube (coming soon)"
-                  title="YouTube channel placeholder"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-800 text-slate-400 transition-colors hover:bg-slate-700 hover:text-white"
-                >
-                  <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
-                    <path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5a2.7 2.7 0 0 0-1.9 1.9C2 8.9 2 12 2 12s0 3.1.4 4.8a2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9c.4-1.7.4-4.8.4-4.8s0-3.1-.4-4.8zM10 15V9l5.2 3L10 15z" />
-                  </svg>
-                </a>
-              </div>
-            </div>
           </div>
 
           {/* Quick Links */}
@@ -124,10 +72,10 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Services */}
+          {/* Sample Services */}
           <div>
             <h2 className="text-sm font-semibold uppercase tracking-wider text-white">
-              Our Services
+              Sample Services
             </h2>
             <ul className="mt-4 space-y-2.5 text-sm">
               {FEATURED_SERVICES.map((service) => (
@@ -143,10 +91,10 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Contact Information */}
+          {/* Fictional Demo Contact Information */}
           <div>
             <h2 className="text-sm font-semibold uppercase tracking-wider text-white">
-              Contact &amp; Hours
+              Fictional Demo Details
             </h2>
             <ul className="mt-4 space-y-3.5 text-sm">
               <li className="flex items-start gap-3">
@@ -161,38 +109,33 @@ export function Footer() {
                   className="h-4 w-4 shrink-0 text-teal-400"
                   aria-hidden="true"
                 />
-                <a
-                  href={CLINIC.phoneHref}
-                  className="text-slate-300 hover:text-teal-300"
+                <span
+                  aria-disabled="true"
+                  title="External call links are disabled in demo mode"
+                  className="cursor-not-allowed text-slate-400"
                 >
-                  {CLINIC.phone}
-                </a>
+                  {CLINIC.phone} (Demo Only)
+                </span>
               </li>
               <li className="flex items-center gap-3">
                 <MessageCircle
                   className="h-4 w-4 shrink-0 text-teal-400"
                   aria-hidden="true"
                 />
-                <a
-                  href={getWhatsAppBookingUrl()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-slate-300 hover:text-teal-300"
+                <span
+                  aria-disabled="true"
+                  title="External WhatsApp links are disabled in demo mode"
+                  className="cursor-not-allowed text-slate-400"
                 >
-                  WhatsApp: {CLINIC.phone}
-                </a>
+                  WhatsApp Simulator (Admin Only)
+                </span>
               </li>
               <li className="flex items-center gap-3">
                 <Mail
                   className="h-4 w-4 shrink-0 text-teal-400"
                   aria-hidden="true"
                 />
-                <a
-                  href={CLINIC.emailHref}
-                  className="break-all text-slate-300 hover:text-teal-300"
-                >
-                  {CLINIC.email}
-                </a>
+                <span className="break-all text-slate-400">{CLINIC.email}</span>
               </li>
               <li className="flex items-start gap-3">
                 <Clock
@@ -207,10 +150,9 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-slate-800 pt-8 text-xs text-slate-400 sm:flex-row">
           <p>
-            © {currentYear} {CLINIC.name} ({CLINIC.alternateName}). All rights
-            reserved.
+            © {currentYear} {CLINIC.name}. Educational Portfolio Demonstration.
           </p>
-          <p>Church Rd, Perala, Chirala, Andhra Pradesh 523155</p>
+          <p>{CLINIC.address.full}</p>
         </div>
       </div>
     </footer>

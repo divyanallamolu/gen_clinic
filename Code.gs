@@ -1,34 +1,29 @@
 /**
  * ============================================================================
- * Abraham's Dental and Aesthetic Clinic — Email Automation & Follow-Up Engine
- * Google Apps Script Web App (Phase 3)
- *
- * OWNER EMAIL: divyanallamolu896@gmail.com
- * PHONE / WHATSAPP: +91 9701942835
- * WHATSAPP LINK: https://wa.me/919701942835
- * CALL LINK: tel:+919701942835
- * ADDRESS: Church Rd, Perala (Opposite St. Mark's Lutheran Church), Chirala, Andhra Pradesh 523155
- * WORKING HOURS: Monday–Saturday, 9:00 AM–9:00 PM; closed Sunday
+ * GenClinic Demo Dental & Aesthetic Clinic — Email Automation & Follow-Up Engine
+ * Google Apps Script Web App (Phase 3 / Phase 4.1 Demo-Safe)
  *
  * SCRIPT PROPERTIES REQUIRED (Project Settings > Script Properties):
  * 1. APPS_SCRIPT_SHARED_SECRET
  *    A secure random secret string matching APPS_SCRIPT_SHARED_SECRET in Vercel.
- * 2. ADMIN_DASHBOARD_URL
+ * 2. CLINIC_OWNER_EMAIL
+ *    Developer-owned test inbox for demo email testing (optional; defaults to demo@genclinic.example).
+ * 3. ADMIN_DASHBOARD_URL
  *    e.g. https://your-domain.vercel.app/admin
- * 3. SUPABASE_URL
+ * 4. SUPABASE_URL
  *    e.g. https://your-project-id.supabase.co
- * 4. SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY)
+ * 5. SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY)
  *    Your Supabase secret / service_role key for querying & updating records.
  *
  * HOW TO DEPLOY:
  * 1. Open https://script.google.com -> Click "New project".
- * 2. Name the project "Abrahams-Clinic-Email-Automation".
+ * 2. Name the project "GenClinic-Demo-Email-Automation".
  * 3. Replace all contents of Code.gs with this file.
  * 4. Open Project Settings (gear icon) -> Scroll down to "Script Properties" -> Add the properties above.
  * 5. Click "Deploy" -> "New deployment":
  *    - Type: Web app
- *    - Description: Phase 3 Email Automation Webhook v2
- *    - Execute as: Me (divyanallamolu896@gmail.com)
+ *    - Description: GenClinic Demo Email Automation Webhook
+ *    - Execute as: Me (your Google account)
  *    - Who has access: Anyone
  * 6. Click "Deploy" and authorize access (MailApp and UrlFetchApp).
  * 7. Copy the Web App URL (must end with /exec) -> Add to Vercel as APPS_SCRIPT_WEB_APP_URL.
@@ -36,18 +31,19 @@
  *    - Click "Triggers" (alarm clock icon on left sidebar) -> "Add Trigger".
  *    - Choose function: sendDailyFollowUpDigest
  *    - Event source: Time-driven
- *    - Type: Day timer (9:00 AM to 10:00 AM, runs ~9:30 AM IST)
+ *    - Type: Day timer (9:00 AM to 10:00 AM)
  * ============================================================================
  */
 
-var CLINIC_NAME = "Abraham's Dental and Aesthetic Clinic";
-var CLINIC_ALIAS = "Saviour Prakash Danta Vaidyasala";
-var CLINIC_OWNER_EMAIL = "divyanallamolu896@gmail.com";
-var CLINIC_PHONE = "+91 9701942835";
-var CLINIC_WA_LINK = "https://wa.me/919701942835";
-var CLINIC_CALL_LINK = "tel:+919701942835";
-var CLINIC_ADDRESS = "Church Rd, Perala (Opposite St. Mark's Lutheran Church), Chirala, Andhra Pradesh 523155";
-var CLINIC_HOURS = "Monday–Saturday, 9:00 AM–9:00 PM; closed Sunday";
+var CLINIC_NAME = "GenClinic Demo Dental & Aesthetic Clinic";
+var CLINIC_ALIAS = "Educational Software Demonstration";
+var CLINIC_PHONE = "+91 90000 00000";
+var CLINIC_ADDRESS = "100 Demo Innovation Park, Academic Campus Rd, Demo City 500000";
+var CLINIC_HOURS = "Monday–Saturday, 9:00 AM–6:00 PM (Demo Schedule)";
+
+function getOwnerEmail() {
+  return getScriptProperty("CLINIC_OWNER_EMAIL", "demo@genclinic.example");
+}
 
 // ----------------------------------------------------------------------------
 // 1. Webhook Entry Point: doPost(e)
@@ -80,13 +76,15 @@ function doPost(e) {
     var submissionType = payload.submissionType || "booking";
     var customerEmail = (payload.email || payload.customerEmail || "").trim();
 
-    // 1. Send Business Notification to Clinic Owner
-    var businessSent = sendBusinessNotification(payload);
+    // 1. Send Business Notification to configured owner/developer test inbox
+    var testOnlyEmail = (payload.testRecipientEmail || "").trim();
+    var businessSent = sendBusinessNotification(payload, testOnlyEmail);
 
-    // 2. Send Customer Acknowledgement if customer email is provided
+    // 2. Send Customer Acknowledgement ONLY if customer email is provided and not restricted to testOnlyEmail
     var customerEmailSent = false;
-    if (customerEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
-      customerEmailSent = sendCustomerAcknowledgement(payload);
+    var targetCustomerEmail = testOnlyEmail || customerEmail;
+    if (targetCustomerEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetCustomerEmail)) {
+      customerEmailSent = sendCustomerAcknowledgement(payload, targetCustomerEmail);
     }
 
     console.log(
@@ -114,11 +112,15 @@ function doPost(e) {
 // ----------------------------------------------------------------------------
 // 2. Business Notification Email
 // ----------------------------------------------------------------------------
-function sendBusinessNotification(payload) {
+function sendBusinessNotification(payload, overrideRecipient) {
   var emailData = buildBusinessNotificationEmail(payload);
+  var recipient = overrideRecipient || getOwnerEmail();
+  if (!recipient || recipient.indexOf("@") <= 0 || recipient.indexOf(".example") > 0) {
+    return false;
+  }
 
   MailApp.sendEmail({
-    to: CLINIC_OWNER_EMAIL,
+    to: recipient,
     subject: emailData.subject,
     htmlBody: emailData.htmlBody,
     name: CLINIC_NAME,
@@ -138,13 +140,9 @@ function buildBusinessNotificationEmail(payload) {
   var message = escapeHtml(payload.message || payload.notes || "No additional notes provided.");
   var submittedAtIST = formatDateIST(payload.submittedAt || new Date().toISOString());
 
-  var rawPhone = cleanDigits(payload.phone || payload.customerPhone || "919701942835");
-  var patientWaLink = "https://wa.me/" + (rawPhone.length === 10 ? "91" + rawPhone : rawPhone);
-  var patientCallLink = "tel:+" + (rawPhone.length === 10 ? "91" + rawPhone : rawPhone);
-
   var dashboardUrl =
     payload.adminDashboardUrl ||
-    getScriptProperty("ADMIN_DASHBOARD_URL", "https://abrahamsdentalclinic.com/admin");
+    getScriptProperty("ADMIN_DASHBOARD_URL", "http://localhost:3000/admin");
 
   var safeSubjectName = String(payload.fullName || payload.customerName || "Visitor")
     .replace(/[\r\n]/g, " ")
@@ -188,7 +186,7 @@ function buildBusinessNotificationEmail(payload) {
           '<tr><td style="padding: 10px 14px; color: #475569; font-weight: 600; width: 140px; border-bottom: 1px solid #e2e8f0;">Customer Name:</td>' +
           '<td style="padding: 10px 14px; color: #0f172a; font-weight: 700; border-bottom: 1px solid #e2e8f0; font-size: 15px;">' + fullName + '</td></tr>' +
           '<tr><td style="padding: 10px 14px; color: #475569; font-weight: 600; border-bottom: 1px solid #e2e8f0;">Phone Number:</td>' +
-          '<td style="padding: 10px 14px; color: #0369a1; font-weight: 600; border-bottom: 1px solid #e2e8f0;"><a href="' + patientCallLink + '" style="color: #0369a1; text-decoration: none;">' + phone + '</a></td></tr>' +
+          '<td style="padding: 10px 14px; color: #0369a1; font-weight: 600; border-bottom: 1px solid #e2e8f0;">' + phone + '</td></tr>' +
           '<tr><td style="padding: 10px 14px; color: #475569; font-weight: 600; border-bottom: 1px solid #e2e8f0;">Email:</td>' +
           '<td style="padding: 10px 14px; color: #0f172a; border-bottom: 1px solid #e2e8f0;">' + email + '</td></tr>' +
           '<tr><td style="padding: 10px 14px; color: #475569; font-weight: 600; border-bottom: 1px solid #e2e8f0;">Service Requested:</td>' +
@@ -198,8 +196,6 @@ function buildBusinessNotificationEmail(payload) {
           '<td style="padding: 10px 14px; color: #334155; line-height: 1.5; border-bottom: 1px solid #e2e8f0; white-space: pre-wrap;">' + message + '</td></tr>' +
         '</table>' +
         '<div style="margin: 20px 0 24px 0; text-align: center;">' +
-          '<a href="' + patientWaLink + '" target="_blank" style="display: inline-block; background-color: #25D366; color: #ffffff; text-decoration: none; padding: 10px 18px; font-size: 14px; font-weight: 600; border-radius: 8px; margin: 4px 6px;">💬 WhatsApp Patient</a>' +
-          '<a href="' + patientCallLink + '" style="display: inline-block; background-color: #0284c7; color: #ffffff; text-decoration: none; padding: 10px 18px; font-size: 14px; font-weight: 600; border-radius: 8px; margin: 4px 6px;">📞 Call Patient</a>' +
           '<a href="' + dashboardUrl + '" target="_blank" style="display: inline-block; background-color: #0f172a; color: #ffffff; text-decoration: none; padding: 10px 18px; font-size: 14px; font-weight: 600; border-radius: 8px; margin: 4px 6px;">📋 Open Admin Dashboard</a>' +
         '</div>' +
       '</div>' +
@@ -219,9 +215,9 @@ function buildBusinessNotificationEmail(payload) {
 // ----------------------------------------------------------------------------
 // 3. Customer Acknowledgement Email
 // ----------------------------------------------------------------------------
-function sendCustomerAcknowledgement(payload) {
-  var customerEmail = (payload.email || payload.customerEmail || "").trim();
-  if (!customerEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+function sendCustomerAcknowledgement(payload, overrideRecipient) {
+  var customerEmail = (overrideRecipient || payload.email || payload.customerEmail || "").trim();
+  if (!customerEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail) || customerEmail.indexOf(".example") > 0) {
     return false;
   }
 
@@ -251,16 +247,16 @@ function buildCustomerAcknowledgementEmail(payload) {
   var isBooking = submissionType === "booking";
 
   var subject = isBooking
-    ? "Appointment Request Received — Abraham’s Dental and Aesthetic Clinic"
-    : "We Received Your Message — Abraham’s Dental and Aesthetic Clinic";
+    ? "Appointment Request Received — GenClinic Demo Dental & Aesthetic Clinic"
+    : "We Received Your Message — GenClinic Demo Dental & Aesthetic Clinic";
 
   var leadParagraph = isBooking
     ? "Thank you for requesting an appointment at <strong>" + CLINIC_NAME + "</strong>. We have received your request for <strong>" + serviceNeeded + "</strong>."
     : "Thank you for reaching out to <strong>" + CLINIC_NAME + "</strong>. We have received your message regarding <strong>" + serviceNeeded + "</strong>.";
 
   var nextStepText = isBooking
-    ? "Our clinic team will contact you shortly via phone or WhatsApp to confirm your appointment time and provide preparation details."
-    : "Our clinic team is reviewing your message and will reach out shortly to assist you.";
+    ? "Our team will contact you to confirm your appointment time."
+    : "Our team is reviewing your demo enquiry.";
 
   var bookingDetailsBlock = "";
   if (isBooking) {
@@ -272,12 +268,10 @@ function buildCustomerAcknowledgementEmail(payload) {
 
     bookingDetailsBlock =
       '<div style="background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 14px 18px; border-radius: 6px; margin: 18px 0; font-size: 13px; color: #92400e; line-height: 1.5;">' +
-      '<strong>Important Note:</strong> This email confirms receipt of your appointment request. <em>Your appointment is not yet confirmed.</em> Our front desk will contact you to verify the doctor’s schedule and finalize your slot.' +
+      '<strong>Important Note:</strong> <em>Your appointment is not yet confirmed. Our team will contact you to confirm.</em>' +
       slotInfo +
       '</div>';
   }
-
-  var waClinicLink = CLINIC_WA_LINK + "?text=" + encodeURIComponent("Hello Abraham’s Dental Clinic, I submitted a request on your website.");
 
   var htmlBody =
     '<!DOCTYPE html><html><head><meta charset="utf-8">' +
@@ -298,19 +292,15 @@ function buildCustomerAcknowledgementEmail(payload) {
         '<p style="font-size: 14px; line-height: 1.6; color: #334155;">' + nextStepText + '</p>' +
         bookingDetailsBlock +
         '<div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px 20px; margin: 22px 0; font-size: 13px; line-height: 1.6;">' +
-          '<div style="font-weight: 700; color: #0e7490; font-size: 14px; margin-bottom: 8px;">Clinic Contact Details</div>' +
+          '<div style="font-weight: 700; color: #0e7490; font-size: 14px; margin-bottom: 8px;">Demo Information</div>' +
           '<div>📍 <strong>Address:</strong> ' + CLINIC_ADDRESS + '</div>' +
           '<div>⏰ <strong>Working Hours:</strong> ' + CLINIC_HOURS + '</div>' +
-          '<div>📞 <strong>Phone / WhatsApp:</strong> ' + CLINIC_PHONE + '</div>' +
-        '</div>' +
-        '<div style="margin: 22px 0 10px 0; text-align: center;">' +
-          '<a href="' + waClinicLink + '" target="_blank" style="display: inline-block; background-color: #25D366; color: #ffffff; text-decoration: none; padding: 11px 22px; font-size: 14px; font-weight: 600; border-radius: 8px; margin: 4px 6px;">💬 Chat on WhatsApp</a>' +
-          '<a href="' + CLINIC_CALL_LINK + '" style="display: inline-block; background-color: #0e7490; color: #ffffff; text-decoration: none; padding: 11px 22px; font-size: 14px; font-weight: 600; border-radius: 8px; margin: 4px 6px;">📞 Call Clinic</a>' +
+          '<div>📞 <strong>Demo Phone:</strong> ' + CLINIC_PHONE + '</div>' +
         '</div>' +
       '</div>' +
       '<div style="background-color: #f1f5f9; padding: 16px 30px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 12px; color: #64748b; line-height: 1.5;">' +
-        'For urgent dental emergencies, please call our direct helpline at ' + CLINIC_PHONE + '.<br>' +
-        '© ' + new Date().getFullYear() + ' ' + CLINIC_NAME + '. All rights reserved.' +
+        'GenClinic is an independent educational software demonstration. No real medical appointments are accepted.<br>' +
+        '© ' + new Date().getFullYear() + ' ' + CLINIC_NAME + '.' +
       '</div>' +
     '</div>' +
     '</body></html>';
@@ -325,7 +315,12 @@ function buildCustomerAcknowledgementEmail(payload) {
 // 4. Daily Follow-Up Digest Engine
 // ----------------------------------------------------------------------------
 function sendDailyFollowUpDigest() {
-  var dashboardUrl = getScriptProperty("ADMIN_DASHBOARD_URL", "https://abrahamsdentalclinic.com/admin");
+  var dashboardUrl = getScriptProperty("ADMIN_DASHBOARD_URL", "http://localhost:3000/admin");
+  var ownerEmail = getOwnerEmail();
+  if (!ownerEmail || ownerEmail.indexOf("@") <= 0 || ownerEmail.indexOf(".example") > 0) {
+    console.log("[sendDailyFollowUpDigest] Skipped: no real CLINIC_OWNER_EMAIL configured.");
+    return;
+  }
 
   try {
     var records = getRecordsNeedingFollowUp();
@@ -339,7 +334,7 @@ function sendDailyFollowUpDigest() {
 
     if (totalCount === 0) {
       MailApp.sendEmail({
-        to: CLINIC_OWNER_EMAIL,
+        to: ownerEmail,
         subject: subject + " — No pending items",
         body: "No follow-ups pending today.",
         name: CLINIC_NAME,
@@ -405,7 +400,7 @@ function sendDailyFollowUpDigest() {
       '</body></html>';
 
     MailApp.sendEmail({
-      to: CLINIC_OWNER_EMAIL,
+      to: ownerEmail,
       subject: subject + " (" + totalCount + " Pending)",
       htmlBody: digestHtml,
       name: CLINIC_NAME,
@@ -441,21 +436,15 @@ function renderDigestSection(title, items, type) {
 
   for (var i = 0; i < items.length; i++) {
     var item = items[i];
-    var rawPhone = cleanDigits(item.phone || "919701942835");
-    var waUrl = "https://wa.me/" + (rawPhone.length === 10 ? "91" + rawPhone : rawPhone);
-    var callUrl = "tel:+" + (rawPhone.length === 10 ? "91" + rawPhone : rawPhone);
     var service = item.service_needed || item.subject || "General Enquiry";
     var age = formatRelativeAge(item.created_at);
 
     html += '<tr style="border-bottom: 1px solid #f1f5f9;">' +
       '<td style="padding: 10px; font-weight: 600; color: #0f172a;">' + escapeHtml(item.full_name || "Unknown") + '</td>' +
-      '<td style="padding: 10px;"><a href="' + callUrl + '" style="color: #0284c7; text-decoration: none;">' + escapeHtml(item.phone || "-") + '</a></td>' +
+      '<td style="padding: 10px; color: #0284c7;">' + escapeHtml(item.phone || "-") + '</td>' +
       '<td style="padding: 10px; color: #334155;">' + escapeHtml(service) + '</td>' +
       '<td style="padding: 10px; color: #64748b;">' + age + '</td>' +
-      '<td style="padding: 10px; white-space: nowrap;">' +
-        '<a href="' + waUrl + '" target="_blank" style="color: #16a34a; font-weight: 600; text-decoration: none; margin-right: 8px;">WhatsApp</a> ' +
-        '<a href="' + callUrl + '" style="color: #0284c7; font-weight: 600; text-decoration: none;">Call</a>' +
-      '</td>' +
+      '<td style="padding: 10px; color: #64748b;">Demo Record</td>' +
       '</tr>';
   }
 

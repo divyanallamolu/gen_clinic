@@ -1,84 +1,80 @@
 export const CLINIC = {
-  name: "Abraham’s Dental and Aesthetic Clinic",
-  shortName: "Abraham’s Clinic",
-  alternateName: "Saviour Prakash Danta Vaidyasala",
-  tagline: "Healthy Smile. Confident You.",
-  establishedYear: 2013,
-  yearsOfExperience: "13+",
-  rating: "4.8",
-  reviewCount: "30+",
+  name: "GenClinic Demo Dental & Aesthetic Clinic",
+  shortName: "GenClinic Demo",
+  alternateName: "Educational Software Demonstration",
+  tagline: "Dental & Aesthetic Clinic Automation Demo.",
+  isDemoSite: true,
+  demoDisclaimer:
+    "GenClinic is an independent educational software demonstration. It is not affiliated with any real healthcare provider. No real medical appointments are accepted through this platform.",
+  establishedYear: 2026,
+  yearsOfExperience: "Demo",
   address: {
-    street: "Church Rd, Perala (Opposite St. Mark's Lutheran Church)",
-    locality: "Perala (Hyerpet)",
-    city: "Chirala",
-    state: "Andhra Pradesh",
-    postalCode: "523155",
+    street: "100 Demo Innovation Park, Academic Campus Rd",
+    locality: "Demo District",
+    city: "Demo City",
+    state: "Demo State",
+    postalCode: "500000",
     country: "IN",
-    full: "Church Rd, Perala (Opposite St. Mark's Lutheran Church), Chirala, Andhra Pradesh 523155",
+    full: "100 Demo Innovation Park, Academic Campus Rd, Demo City 500000 (Fictional Demo Address)",
     faqAddress:
-      "Church Rd, Perala (Hyerpet), opposite St. Mark's Lutheran Church, Chirala, Andhra Pradesh 523155.",
-    googleMapsUrl:
-      "https://www.google.com/maps/search/?api=1&query=Abraham's+Dental+and+Aesthetic+Clinic+Church+Rd+Perala+Chirala+Andhra+Pradesh+523155",
+      "100 Demo Innovation Park, Academic Campus Rd, Demo City 500000 (fictional demonstration address).",
+    googleMapsUrl: "#demo-map-disabled",
   },
-  phone: "+91 9701942835",
-  phoneHref: "tel:+919701942835",
-  whatsappNumber: "919701942835",
-  whatsappUrl: "https://wa.me/919701942835",
-  email: "divyanallamolu896@gmail.com",
-  emailHref: "mailto:divyanallamolu896@gmail.com",
+  phone: "+91 90000 00000",
+  phoneHref: "#demo-call-disabled",
+  whatsappNumber: "919000000000",
+  whatsappUrl: "#demo-whatsapp-disabled",
+  email: "demo@genclinic.example",
+  emailHref: "#demo-email-disabled",
   hours: {
-    summary: "Monday–Saturday, 9:00 AM–9:00 PM; closed Sunday",
-    short: "Mon–Sat: 9:00 AM – 9:00 PM",
+    summary: "Monday–Saturday, 9:00 AM–6:00 PM (Demo Schedule); closed Sunday",
+    short: "Mon–Sat: 9:00 AM – 6:00 PM (Demo)",
     closed: "Sunday: Closed",
-    schemaSpec: "Mo-Sa 09:00-21:00",
+    schemaSpec: "Mo-Sa 09:00-18:00",
   },
   doctors: [
     {
-      name: "Dr. Abraham Blessy Babu",
-      role: "Dental Surgeon, Cosmetic Dentist & Implantologist",
-      qualification: "BDS, Dr. M.G.R. Medical University, Tamil Nadu, 2011",
-      registration: "DCI Reg. No: A-13587 / A-13586",
-      bio: "With over 13 years of clinical experience, Dr. Abraham Blessy Babu specializes in painless laser root canal therapy, dental implants, cosmetic smile design, and ethical family dental care.",
+      name: "Dr. Demo Clinician A",
+      role: "Sample Dental Specialist (Fictional Profile)",
+      qualification: "Educational Demo Profile — Sample Dental Workflow",
+      registration: "Demonstration Record (No Real Registration)",
+      bio: "Fictional practitioner profile created for demonstrating patient appointment requests, confirmation templates, and clinic admin workflows in GenClinic.",
     },
     {
-      name: "Dr. Sajna",
-      role: "Dental & Patient Care Specialist",
-      qualification: "Clinical Dental Care & Aesthetic Support",
-      registration: "Patient-trusted care & hospitality",
-      bio: "Frequently praised by patients in verified Google reviews for her gentle clinical approach, attentive communication, and warm hospitality.",
+      name: "Dr. Demo Clinician B",
+      role: "Sample Aesthetic & Care Coordinator (Fictional Profile)",
+      qualification: "Educational Demo Profile — Sample Patient Care Workflow",
+      registration: "Demonstration Record (No Real Registration)",
+      bio: "Fictional care coordinator profile demonstrating combined dental and aesthetic appointment scheduling and follow-up management.",
     },
   ],
   trustBadges: [
-    "4.8★ Google Rating",
-    "30+ Verified Patient Reviews",
-    "13+ Years of Clinical Experience",
-    "Est. 2013",
-    "Modern Laser & Digital Dental Equipment",
-    "Open Monday–Saturday, 9:00 AM–9:00 PM",
+    "Educational Software Demonstration",
+    "Next.js App Router + TypeScript",
+    "Supabase PostgreSQL + Row Level Security",
+    "Simulated WhatsApp Cloud API Inbox",
+    "Demo Email & Follow-Up Automation",
+    "Zero Real Patient PII Collected",
   ],
   communitySupport: {
-    title: "Community Care & Concessions",
+    title: "Demo Concession Workflow",
     summary:
-      "Free primary dental check-ups and special discounts for senior citizens, students with ID, physically challenged individuals, ration/health card holders, and orphanage/old-age home residents.",
+      "Sample pricing tier demonstrating how clinics can highlight community check-up programs and concession categories in an informational portal.",
     groups: [
-      "Senior citizens",
-      "Students with valid ID",
-      "Physically challenged individuals",
-      "Ration / health card holders",
-      "Orphanage & old-age home residents",
+      "Senior citizen sample tier",
+      "Student ID sample tier",
+      "Accessibility support sample tier",
+      "Community health card sample tier",
+      "Outreach camp sample tier",
     ],
   },
-  siteUrl: process.env.NEXT_PUBLIC_SITE_URL || "https://abrahamsdentalclinic.in",
+  siteUrl: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
 } as const;
 
-export function getWhatsAppBookingUrl(customMessage?: string): string {
-  const message =
-    customMessage ??
-    "Hello, I would like to book an appointment at Abraham’s Dental and Aesthetic Clinic.";
-  return `${CLINIC.whatsappUrl}?text=${encodeURIComponent(message)}`;
+export function getWhatsAppBookingUrl(): string {
+  return "/book";
 }
 
-export function getWhatsAppServiceUrl(serviceName: string): string {
-  const message = `Hello, I would like to know more about ${serviceName}.`;
-  return `${CLINIC.whatsappUrl}?text=${encodeURIComponent(message)}`;
+export function getWhatsAppServiceUrl(): string {
+  return "/book";
 }

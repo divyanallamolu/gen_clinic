@@ -85,14 +85,46 @@ export function PatientContactButtons({
   phone,
   patientName,
   compact = false,
+  isLiveMode = false,
 }: {
   phone: string;
   patientName?: string;
   compact?: boolean;
+  isLiveMode?: boolean;
 }) {
   const greeting = patientName
     ? `Hello ${patientName}, this is ${CLINIC.name} regarding your enquiry.`
     : undefined;
+
+  if (!isLiveMode && CLINIC.isDemoSite) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <CopyPhoneButton phone={phone} compact={compact} />
+        <button
+          type="button"
+          disabled
+          title="External wa.me links are disabled in Demo Mode"
+          className={`inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 font-semibold text-slate-500 ${
+            compact ? "px-2.5 py-1.5 text-xs" : "px-3 py-2 text-xs"
+          }`}
+        >
+          <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>External WA (Disabled)</span>
+        </button>
+        <button
+          type="button"
+          disabled
+          title="External phone calls are disabled in Demo Mode"
+          className={`inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 font-semibold text-slate-500 ${
+            compact ? "px-2.5 py-1.5 text-xs" : "px-3 py-2 text-xs"
+          }`}
+        >
+          <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Call (Disabled)</span>
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-wrap items-center gap-2">

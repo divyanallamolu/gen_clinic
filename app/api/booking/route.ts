@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { sendEmailNotification } from "@/lib/email/sendEmail";
+import { getEmailMode, sendEmailNotification } from "@/lib/email/sendEmail";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { isSameOriginRequest } from "@/lib/supabase/admin-auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -10,6 +10,7 @@ import {
   validateBookingPayload,
   type BookingPayload,
 } from "@/lib/validation";
+import { getWhatsAppMode } from "@/lib/whatsapp/provider";
 
 export async function POST(request: Request) {
   try {
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
         {
           success: false,
           message:
-            "Too many appointment requests submitted recently. Please wait a minute or call +91 9701942835.",
+            "Too many appointment requests submitted recently. Please wait a minute before trying again.",
         },
         {
           status: 429,
@@ -46,14 +47,14 @@ export async function POST(request: Request) {
       );
     }
 
-    // Honeypot spam protection: silently accept without writing to database
+    // Honeypot spam protection
     const honeypot = sanitizeText(body.website, 200);
     if (honeypot) {
       console.warn("[Booking API] Honeypot triggered; skipping persistence.");
       return NextResponse.json(
         {
           success: true,
-          message: "Appointment request received.",
+          message: "Demo appointment request received.",
         },
         { status: 200 }
       );
@@ -89,9 +90,13 @@ export async function POST(request: Request) {
     }
 
     const normalizedPhone = normalizeIndianPhone(payload.phone);
+    const whatsappMode = getWhatsAppMode();
+    const emailMode = getEmailMode();
+    const isDemoSubmission = whatsappMode === "mock" || emailMode === "mock";
+
     const supabase = createServerSupabaseClient();
 
-    // 1. Create linked CRM lead (Phase 2 schema relation)
+    // 1. Create linked CRM lead
     let leadId: string | null = null;
     const { data: leadRow, error: leadError } = await supabase
       .from("leads")
@@ -105,6 +110,7 @@ export async function POST(request: Request) {
         status: "booked",
         priority: "normal",
         email_delivery_status: "pending",
+        is_simulated: isDemoSubmission,
       })
       .select("id")
       .single();
@@ -115,7 +121,7 @@ export async function POST(request: Request) {
       leadId = leadRow.id;
     }
 
-    // 2. Insert booking record with email_delivery_status = 'pending'
+    // 2. Insert booking record
     const { data: bookingRow, error: bookingError } = await supabase
       .from("bookings")
       .insert({
@@ -130,6 +136,9 @@ export async function POST(request: Request) {
         source: "website_booking_form",
         status: "pending",
         email_delivery_status: "pending",
+        whatsapp_confirmation_status: "not_sent",
+        message_provider: whatsappMode,
+        is_simulated: isDemoSubmission,
       })
       .select("id")
       .single();
@@ -140,13 +149,13 @@ export async function POST(request: Request) {
         {
           success: false,
           message:
-            "Unable to save your appointment request right now. Please call or WhatsApp +91 9701942835.",
+            "Unable to save your appointment request right now. Please try again.",
         },
         { status: 500 }
       );
     }
 
-    // 3. Dispatch automated emails via Google Apps Script Web App
+    // 3. Dispatch or simulate email notifications
     const emailResult = await sendEmailNotification({
       submissionType: "booking",
       fullName: payload.fullName,
@@ -160,15 +169,27 @@ export async function POST(request: Request) {
     });
 
     // 4. Update delivery status on database records
+    const nowIso = new Date().toISOString();
     const updatePayload: {
-      email_delivery_status: "sent" | "failed" | "skipped" | "pending";
+      email_delivery_status: string;
+      email_is_simulated: boolean;
+      email_simulated_at?: string;
+      email_simulation_summary?: string;
       acknowledgement_email_sent_at?: string;
     } = {
       email_delivery_status: emailResult.status,
+      email_is_simulated: emailResult.simulated,
     };
 
+    if (emailResult.simulated) {
+      updatePayload.email_simulated_at = nowIso;
+      if (emailResult.simulationSummary) {
+        updatePayload.email_simulation_summary = emailResult.simulationSummary;
+      }
+    }
+
     if (emailResult.customerEmailSent) {
-      updatePayload.acknowledgement_email_sent_at = new Date().toISOString();
+      updatePayload.acknowledgement_email_sent_at = nowIso;
     }
 
     if (bookingRow?.id) {
@@ -199,12 +220,12 @@ export async function POST(request: Request) {
       }
     }
 
-    // 5. Always return successful confirmation to the customer
     return NextResponse.json(
       {
         success: true,
         message: "Appointment request received.",
         email_delivery_status: emailResult.status,
+        email_simulated: emailResult.simulated,
         data: {
           fullName: payload.fullName,
           serviceNeeded: payload.serviceNeeded,
@@ -220,7 +241,7 @@ export async function POST(request: Request) {
       {
         success: false,
         message:
-          "Something went wrong while submitting your request. Please call +91 9701942835.",
+          "Something went wrong while submitting your request. Please try again.",
       },
       { status: 500 }
     );

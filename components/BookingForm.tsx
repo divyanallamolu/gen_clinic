@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarCheck, Loader2 } from "lucide-react";
+import { CalendarCheck, Info, Loader2, Sparkles } from "lucide-react";
+import { CLINIC } from "@/lib/clinic";
 import { BOOKING_SERVICE_OPTIONS } from "@/lib/services";
 import {
   BOOKING_TIME_SLOTS,
@@ -23,6 +24,15 @@ const INITIAL_BOOKING: BookingPayload = {
   website: "",
 };
 
+function getNextValidDemoDate(): string {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  if (date.getDay() === 0) {
+    date.setDate(date.getDate() + 1);
+  }
+  return date.toISOString().split("T")[0];
+}
+
 export function BookingForm() {
   const router = useRouter();
   const [formData, setFormData] = useState<BookingPayload>(INITIAL_BOOKING);
@@ -42,6 +52,22 @@ export function BookingForm() {
     }
   };
 
+  const handleFillSyntheticDemo = () => {
+    setFormData({
+      fullName: "Aarav Demo Patient",
+      phone: "+91 9000000199",
+      email: "demo.patient@example.com",
+      serviceNeeded: "Dental Checkup",
+      preferredDate: getNextValidDemoDate(),
+      preferredTime: BOOKING_TIME_SLOTS[0],
+      notes: "Synthetic test appointment request for WhatsApp confirmation demo.",
+      consent: true,
+      website: "",
+    });
+    setErrors({});
+    setSubmitError(null);
+  };
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSubmitError(null);
@@ -55,8 +81,6 @@ export function BookingForm() {
     setIsSubmitting(true);
 
     try {
-      // Phase 2 note: NEXT_PUBLIC_BOOKING_ENDPOINT can point to a Vercel Serverless Function
-      // or external endpoint if needed; defaults to Next.js /api/booking route.
       const endpoint =
         process.env.NEXT_PUBLIC_BOOKING_ENDPOINT || "/api/booking";
 
@@ -73,7 +97,7 @@ export function BookingForm() {
           setErrors(result.errors);
         }
         throw new Error(
-          result.message || "Unable to submit your appointment request."
+          result.message || "Unable to submit your demo appointment request."
         );
       }
 
@@ -82,7 +106,7 @@ export function BookingForm() {
       setSubmitError(
         err instanceof Error
           ? err.message
-          : "Something went wrong. Please call or WhatsApp +91 9701942835."
+          : "Something went wrong while submitting the demo request."
       );
       setIsSubmitting(false);
     }
@@ -90,6 +114,26 @@ export function BookingForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
+      {/* Educational Demo Privacy Banner + Synthetic Prefill */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-2.5">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+          <p className="leading-relaxed">
+            <strong>Educational Demo Only:</strong> Do not enter real personal,
+            phone, email, or medical data. Use synthetic test inputs to test the
+            Supabase &amp; WhatsApp simulation workflow.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleFillSyntheticDemo}
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-900 shadow-2xs hover:bg-amber-100"
+        >
+          <Sparkles className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+          <span>Fill Synthetic Demo Data</span>
+        </button>
+      </div>
+
       {/* Honeypot field for basic spam protection */}
       <div className="hidden" aria-hidden="true">
         <label htmlFor="booking-website">Website</label>
@@ -119,17 +163,16 @@ export function BookingForm() {
             htmlFor="booking-fullName"
             className="block text-sm font-semibold text-slate-800"
           >
-            Full Name <span className="text-red-600">*</span>
+            Synthetic Name <span className="text-red-600">*</span>
           </label>
           <input
             id="booking-fullName"
             name="fullName"
             type="text"
             required
-            autoComplete="name"
             value={formData.fullName}
             onChange={(e) => handleFieldChange("fullName", e.target.value)}
-            placeholder="Enter your full name"
+            placeholder="e.g., Aarav Demo Patient"
             aria-invalid={Boolean(errors.fullName)}
             aria-describedby={errors.fullName ? "booking-fullName-error" : undefined}
             className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
@@ -146,17 +189,16 @@ export function BookingForm() {
             htmlFor="booking-phone"
             className="block text-sm font-semibold text-slate-800"
           >
-            Phone / WhatsApp Number <span className="text-red-600">*</span>
+            Synthetic Phone Number <span className="text-red-600">*</span>
           </label>
           <input
             id="booking-phone"
             name="phone"
             type="tel"
             required
-            autoComplete="tel"
             value={formData.phone}
             onChange={(e) => handleFieldChange("phone", e.target.value)}
-            placeholder="+91 9701942835"
+            placeholder="+91 9000000199"
             aria-invalid={Boolean(errors.phone)}
             aria-describedby={errors.phone ? "booking-phone-error" : undefined}
             className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
@@ -175,16 +217,15 @@ export function BookingForm() {
             htmlFor="booking-email"
             className="block text-sm font-semibold text-slate-800"
           >
-            Email (Optional)
+            Synthetic Email (Optional)
           </label>
           <input
             id="booking-email"
             name="email"
             type="email"
-            autoComplete="email"
             value={formData.email}
             onChange={(e) => handleFieldChange("email", e.target.value)}
-            placeholder="you@example.com"
+            placeholder="demo.patient@example.com"
             aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? "booking-email-error" : undefined}
             className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
@@ -201,7 +242,7 @@ export function BookingForm() {
             htmlFor="booking-service"
             className="block text-sm font-semibold text-slate-800"
           >
-            Service Needed <span className="text-red-600">*</span>
+            Sample Service <span className="text-red-600">*</span>
           </label>
           <select
             id="booking-service"
@@ -241,7 +282,7 @@ export function BookingForm() {
             htmlFor="booking-date"
             className="block text-sm font-semibold text-slate-800"
           >
-            Preferred Date <span className="text-red-600">*</span>
+            Preferred Demo Date <span className="text-red-600">*</span>
           </label>
           <input
             id="booking-date"
@@ -256,7 +297,7 @@ export function BookingForm() {
             className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
           />
           <p className="mt-1 text-xs text-slate-500">
-            Open Monday–Saturday (Closed Sundays)
+            Demo schedule: Monday–Saturday (Sundays closed)
           </p>
           {errors.preferredDate && (
             <p id="booking-date-error" className="mt-1 text-xs font-medium text-red-600">
@@ -302,7 +343,7 @@ export function BookingForm() {
           htmlFor="booking-notes"
           className="block text-sm font-semibold text-slate-800"
         >
-          Message / Notes (Optional)
+          Demo Notes (Optional — no real medical data)
         </label>
         <textarea
           id="booking-notes"
@@ -310,7 +351,7 @@ export function BookingForm() {
           rows={3}
           value={formData.notes}
           onChange={(e) => handleFieldChange("notes", e.target.value)}
-          placeholder="Any tooth sensitivity, skin concern, or preferred doctor note..."
+          placeholder="Optional synthetic test note..."
           className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
         />
       </div>
@@ -331,8 +372,10 @@ export function BookingForm() {
             htmlFor="booking-consent"
             className="text-sm leading-relaxed text-slate-700"
           >
-            I agree to be contacted by Abraham’s Dental and Aesthetic Clinic
-            regarding my appointment. <span className="text-red-600">*</span>
+            I understand {CLINIC.shortName} is an educational software
+            demonstration and I am submitting synthetic test data, not real
+            medical or personal information.{" "}
+            <span className="text-red-600">*</span>
           </label>
         </div>
         {errors.consent && (
@@ -350,12 +393,12 @@ export function BookingForm() {
         {isSubmitting ? (
           <>
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-            <span>Submitting Request...</span>
+            <span>Submitting Demo Request...</span>
           </>
         ) : (
           <>
             <CalendarCheck className="h-5 w-5" aria-hidden="true" />
-            <span>Request Appointment</span>
+            <span>Submit Demo Appointment</span>
           </>
         )}
       </button>

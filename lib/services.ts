@@ -75,7 +75,7 @@ export const DENTAL_SERVICES: ServiceItem[] = [
       "Corrects crowding, gaps, and bite misalignment",
       "Personalized smile designing plans for teens and adults",
       "Improves long-term oral hygiene and gum health",
-      "Regular, supportive follow-up visits in Chirala",
+      "Regular, supportive follow-up schedule tracking",
     ],
     featured: true,
     iconName: "Smile",

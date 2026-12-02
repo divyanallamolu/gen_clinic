@@ -6,38 +6,39 @@ export interface FAQItem {
 
 export const FAQS: FAQItem[] = [
   {
-    id: "location",
-    question: "Where is the clinic located?",
+    id: "demo-purpose",
+    question: "Is GenClinic a real dental or medical clinic?",
     answer:
-      "Church Rd, Perala (Hyerpet), opposite St. Mark's Lutheran Church, Chirala, Andhra Pradesh 523155.",
+      "No. GenClinic is an independent educational software demonstration. It is not affiliated with any real healthcare provider, and no real medical appointments or medical advice are offered here.",
+  },
+  {
+    id: "location",
+    question: "What is the demonstration clinic address?",
+    answer:
+      "100 Demo Innovation Park, Academic Campus Rd, Demo City 500000 (fictional demonstration address).",
   },
   {
     id: "hours",
-    question: "What are your working hours?",
-    answer: "Monday to Saturday, 9:00 AM–9:00 PM. Closed on Sundays.",
+    question: "What schedule does the demo use?",
+    answer:
+      "Monday to Saturday, 9:00 AM–6:00 PM (Demo Schedule). Closed on Sundays for booking form date-validation testing.",
   },
   {
     id: "booking",
-    question: "How can I book an appointment?",
+    question: "How does the appointment booking & WhatsApp demo work?",
     answer:
-      "Call or WhatsApp us at +91 9701942835 or email divyanallamolu896@gmail.com.",
+      "Submit synthetic test data on the /book page, then sign in to the protected /admin dashboard to confirm the booking and test simulated WhatsApp confirmations and 24-hour reply windows.",
   },
   {
     id: "root-canal-pain",
-    question: "Is root canal treatment painful?",
+    question: "What sample treatments are listed in this demo?",
     answer:
-      "We use modern local anesthesia and Laser RCT techniques to make root canal procedures as fast and comfortable as possible.",
+      "Sample dental procedures (Root Canal, Dental Implants, Crowns, Braces) and sample aesthetic procedures (HydraFacial, Laser Skin Care, PRP Hair Therapy) are included for UI demonstration.",
   },
   {
-    id: "dental-and-skin",
-    question: "Do you offer both dental and skin treatments at the same location?",
+    id: "privacy",
+    question: "Should I enter real phone numbers or personal health data?",
     answer:
-      "Yes. Along with complete dental care, we offer HydraFacial, laser skin care, pigmentation treatment, tattoo removal, and PRP hair therapy.",
-  },
-  {
-    id: "parking",
-    question: "Is parking available at the clinic?",
-    answer:
-      "Yes, free street parking is available outside the clinic, along with restroom and nursing room facilities.",
+      "No. Please use only synthetic test inputs (such as +91 9000000199 and demo@example.com) when testing this educational demonstration.",
   },
 ];

@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Droplets,
   Eraser,
-  MessageCircle,
   Moon,
   Scissors,
   ShieldCheck,
@@ -14,7 +13,6 @@ import {
   Stethoscope,
   Sun,
 } from "lucide-react";
-import { getWhatsAppServiceUrl } from "@/lib/clinic";
 import type { ServiceItem } from "@/lib/services";
 
 const ICON_MAP = {
@@ -59,7 +57,7 @@ export function ServiceCard({ service, compact = false }: ServiceCardProps) {
               : "bg-sky-50 text-sky-800"
           }`}
         >
-          {isDental ? "Dental Care" : "Skin & Hair"}
+          {isDental ? "Dental Sample" : "Aesthetic Sample"}
         </span>
       </div>
 
@@ -86,21 +84,11 @@ export function ServiceCard({ service, compact = false }: ServiceCardProps) {
       )}
 
       <div className="mt-auto pt-6 flex flex-col gap-2.5 sm:flex-row">
-        <a
-          href={getWhatsAppServiceUrl(service.name)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-teal-700 bg-white px-4 py-2.5 text-sm font-semibold text-teal-800 transition-colors hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
-        >
-          <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>Enquire on WhatsApp</span>
-        </a>
-
         <Link
           href="/book"
           className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
         >
-          <span>Book Appointment</span>
+          <span>Try Demo Booking</span>
           <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
         </Link>
       </div>

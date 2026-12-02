@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageCircle,
   MessageSquareText,
   Users,
   X,
@@ -19,6 +20,7 @@ const ADMIN_NAV = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/leads", label: "Leads", icon: Users },
   { href: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
+  { href: "/admin/conversations", label: "Conversations", icon: MessageCircle },
   { href: "/admin/messages", label: "Messages", icon: MessageSquareText },
 ];
 

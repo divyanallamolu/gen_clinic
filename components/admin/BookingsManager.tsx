@@ -1,31 +1,45 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
+  AlertTriangle,
   CalendarCheck,
+  CheckCircle2,
+  ExternalLink,
+  FlaskConical,
   Loader2,
+  MessageCircle,
   RefreshCw,
   Save,
   Search,
+  Send,
   X,
 } from "lucide-react";
 import {
   BOOKING_STATUSES,
   type BookingRecord,
   type BookingStatus,
+  type WhatsAppProviderMode,
 } from "@/lib/types/database";
 import {
   formatAdminDate,
   formatShortDate,
   PatientContactButtons,
 } from "./ContactActions";
-import { StatusBadge, formatLabel } from "./StatusBadge";
+import {
+  StatusBadge,
+  WhatsAppStatusBadge,
+  formatLabel,
+} from "./StatusBadge";
 
 export function BookingsManager({
   initialStatus = "all",
+  whatsappMode = "mock",
 }: {
   initialStatus?: string;
+  whatsappMode?: WhatsAppProviderMode;
 }) {
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [total, setTotal] = useState(0);
@@ -42,7 +56,11 @@ export function BookingsManager({
   const [editStatus, setEditStatus] = useState<BookingStatus>("pending");
   const [editNotes, setEditNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<
+    "confirm_booking" | "resend_whatsapp" | null
+  >(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [saveWarning, setSaveWarning] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -102,13 +120,25 @@ export function BookingsManager({
     setEditStatus(booking.status);
     setEditNotes(booking.admin_notes ?? "");
     setSaveMessage(null);
+    setSaveWarning(null);
     setSaveError(null);
+    setConfirmAction(null);
+  };
+
+  const syncBookingInState = (updated: BookingRecord) => {
+    setSelectedBooking(updated);
+    setEditStatus(updated.status);
+    setEditNotes(updated.admin_notes ?? "");
+    setBookings((prev) =>
+      prev.map((item) => (item.id === updated.id ? updated : item))
+    );
   };
 
   const handleSaveBooking = async () => {
     if (!selectedBooking) return;
     setSaving(true);
     setSaveMessage(null);
+    setSaveWarning(null);
     setSaveError(null);
 
     try {
@@ -131,11 +161,7 @@ export function BookingsManager({
         throw new Error(json.message || "Unable to update booking.");
       }
 
-      const updated = json.data;
-      setSelectedBooking(updated);
-      setBookings((prev) =>
-        prev.map((item) => (item.id === updated.id ? updated : item))
-      );
+      syncBookingInState(json.data);
       setSaveMessage("Booking updated.");
     } catch (err) {
       setSaveError(
@@ -146,8 +172,125 @@ export function BookingsManager({
     }
   };
 
+  const handleConfirmAndSendWhatsApp = async () => {
+    if (!selectedBooking) return;
+    setConfirmAction(null);
+    setSaving(true);
+    setSaveMessage(null);
+    setSaveWarning(null);
+    setSaveError(null);
+
+    try {
+      const res = await fetch(
+        `/api/admin/bookings/${selectedBooking.id}/confirm`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ admin_notes: editNotes }),
+        }
+      );
+
+      const json = (await res.json()) as {
+        success?: boolean;
+        data?: BookingRecord;
+        message?: string;
+        whatsapp?: {
+          sent?: boolean;
+          status?: string;
+          isSimulated?: boolean;
+          warning?: string | null;
+        };
+      };
+
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json.message || "Unable to confirm booking.");
+      }
+
+      syncBookingInState(json.data);
+      if (json.whatsapp?.sent) {
+        setSaveMessage(
+          json.whatsapp.isSimulated
+            ? `Booking confirmed and simulated WhatsApp confirmation logged for ${json.data.phone}.`
+            : `Booking confirmed and WhatsApp confirmation sent to ${json.data.phone}.`
+        );
+      } else {
+        setSaveWarning(
+          json.whatsapp?.warning ||
+            "Booking confirmed, but WhatsApp confirmation could not be sent."
+        );
+      }
+    } catch (err) {
+      setSaveError(
+        err instanceof Error ? err.message : "Unable to confirm booking."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleResendWhatsApp = async () => {
+    if (!selectedBooking) return;
+    setConfirmAction(null);
+    setSaving(true);
+    setSaveMessage(null);
+    setSaveWarning(null);
+    setSaveError(null);
+
+    try {
+      const res = await fetch(
+        `/api/admin/bookings/${selectedBooking.id}/whatsapp-confirmation`,
+        { method: "POST" }
+      );
+      const json = (await res.json()) as {
+        success?: boolean;
+        data?: BookingRecord;
+        message?: string;
+      };
+
+      if (json.data) {
+        syncBookingInState(json.data);
+      }
+
+      if (!res.ok || !json.success) {
+        setSaveWarning(
+          json.message || "WhatsApp confirmation could not be delivered."
+        );
+      } else {
+        setSaveMessage(
+          whatsappMode === "mock"
+            ? `Simulated WhatsApp confirmation logged for ${selectedBooking.phone}.`
+            : `WhatsApp confirmation sent to ${selectedBooking.phone}.`
+        );
+      }
+    } catch (err) {
+      setSaveError(
+        err instanceof Error
+          ? err.message
+          : "Unable to send WhatsApp confirmation."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const selectedWaStatus =
+    selectedBooking?.whatsapp_confirmation_status || "not_sent";
+  const canResendSelectedWa =
+    selectedWaStatus === "failed" || selectedWaStatus === "not_sent";
+
   return (
     <div className="space-y-6">
+      {whatsappMode === "mock" && (
+        <div className="flex items-center gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-950">
+          <FlaskConical className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+          <span>
+            <strong>Demo Mode Active:</strong> Confirming bookings sends
+            simulated WhatsApp confirmations to the conversation inbox without
+            sending real messages.
+          </span>
+        </div>
+      )}
+
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
@@ -230,7 +373,10 @@ export function BookingsManager({
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         {loading ? (
           <div className="flex items-center justify-center gap-2.5 py-16 text-sm text-slate-600">
-            <Loader2 className="h-5 w-5 animate-spin text-teal-700" aria-hidden="true" />
+            <Loader2
+              className="h-5 w-5 animate-spin text-teal-700"
+              aria-hidden="true"
+            />
             <span>Loading bookings...</span>
           </div>
         ) : bookings.length === 0 ? (
@@ -242,7 +388,8 @@ export function BookingsManager({
               No bookings found
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              Try adjusting your search or filter, or wait for new online appointment requests.
+              Try adjusting your search/filter or seed demo scenarios from the
+              Overview page.
             </p>
           </div>
         ) : (
@@ -255,7 +402,7 @@ export function BookingsManager({
                   <th className="px-4 py-3.5">Service</th>
                   <th className="px-4 py-3.5">Preferred Date &amp; Time</th>
                   <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5">Created</th>
+                  <th className="px-4 py-3.5">WhatsApp</th>
                   <th className="px-4 py-3.5 text-right">Action</th>
                 </tr>
               </thead>
@@ -267,7 +414,14 @@ export function BookingsManager({
                     className="cursor-pointer transition-colors hover:bg-teal-50/40"
                   >
                     <td className="px-4 py-3.5 font-semibold text-slate-900 whitespace-nowrap">
-                      <div>{booking.full_name}</div>
+                      <div className="flex items-center gap-1.5">
+                        <span>{booking.full_name}</span>
+                        {booking.is_simulated && (
+                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-900">
+                            Demo
+                          </span>
+                        )}
+                      </div>
                       {booking.email && (
                         <div className="text-xs font-normal text-slate-500">
                           {booking.email}
@@ -291,20 +445,30 @@ export function BookingsManager({
                     <td className="px-4 py-3.5">
                       <StatusBadge status={booking.status} />
                     </td>
-                    <td className="px-4 py-3.5 text-xs text-slate-500 whitespace-nowrap">
-                      {formatAdminDate(booking.created_at)}
+                    <td className="px-4 py-3.5">
+                      <WhatsAppStatusBadge
+                        status={booking.whatsapp_confirmation_status}
+                      />
                     </td>
                     <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openBookingPanel(booking);
-                        }}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-50"
+                      <div
+                        className="inline-flex items-center gap-2"
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        Manage
-                      </button>
+                        <Link
+                          href={`/admin/bookings/${booking.id}`}
+                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          Details
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => openBookingPanel(booking)}
+                          className="rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100"
+                        >
+                          Manage
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -330,27 +494,84 @@ export function BookingsManager({
           >
             <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
               <div>
-                <h2
-                  id="booking-detail-title"
-                  className="text-lg font-bold text-slate-900"
-                >
-                  {selectedBooking.full_name}
-                </h2>
+                <div className="flex items-center gap-2">
+                  <h2
+                    id="booking-detail-title"
+                    className="text-lg font-bold text-slate-900"
+                  >
+                    {selectedBooking.full_name}
+                  </h2>
+                  {selectedBooking.is_simulated && (
+                    <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-900">
+                      Demo
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-slate-500">
                   Requested {formatAdminDate(selectedBooking.created_at)}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedBooking(null)}
-                aria-label="Close booking details"
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/admin/bookings/${selectedBooking.id}`}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-50"
+                >
+                  <span>Full Page</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setSelectedBooking(null)}
+                  aria-label="Close booking details"
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
-            <div className="flex-1 space-y-6 overflow-y-auto p-6">
+            <div className="flex-1 space-y-5 overflow-y-auto p-6">
+              {/* Quick Confirm + WhatsApp Conversation Actions */}
+              <div className="flex flex-wrap gap-2">
+                {selectedBooking.status !== "confirmed" && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => setConfirmAction("confirm_booking")}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+                  >
+                    <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Confirm Booking</span>
+                  </button>
+                )}
+
+                {canResendSelectedWa && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => setConfirmAction("resend_whatsapp")}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-60"
+                  >
+                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {selectedWaStatus === "failed"
+                        ? "Resend WhatsApp Confirmation"
+                        : "Send WhatsApp Confirmation"}
+                    </span>
+                  </button>
+                )}
+
+                <Link
+                  href={`/admin/conversations?bookingId=${encodeURIComponent(
+                    selectedBooking.id
+                  )}&phone=${encodeURIComponent(selectedBooking.phone)}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  <MessageCircle className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                  <span>Open WhatsApp Conversation</span>
+                </Link>
+              </div>
+
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
                 <div className="text-sm">
                   <p className="font-semibold text-slate-900">
@@ -365,6 +586,7 @@ export function BookingsManager({
                 <PatientContactButtons
                   phone={selectedBooking.phone}
                   patientName={selectedBooking.full_name}
+                  isLiveMode={whatsappMode === "live"}
                 />
               </div>
 
@@ -393,7 +615,32 @@ export function BookingsManager({
                     {selectedBooking.preferred_time}
                   </p>
                 </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    WhatsApp Status
+                  </p>
+                  <div className="mt-1">
+                    <WhatsAppStatusBadge
+                      status={selectedBooking.whatsapp_confirmation_status}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Confirmed By
+                  </p>
+                  <p className="mt-1 truncate text-xs font-medium text-slate-700">
+                    {selectedBooking.confirmed_by || "—"}
+                  </p>
+                </div>
               </div>
+
+              {selectedBooking.whatsapp_confirmation_error && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+                  <strong>WhatsApp Error:</strong>{" "}
+                  {selectedBooking.whatsapp_confirmation_error}
+                </div>
+              )}
 
               {selectedBooking.message && (
                 <div>
@@ -442,7 +689,7 @@ export function BookingsManager({
                     rows={4}
                     value={editNotes}
                     onChange={(e) => setEditNotes(e.target.value)}
-                    placeholder="Add confirmed slot time, assigned doctor, or rescheduling notes..."
+                    placeholder="Add confirmed slot time, assigned demo staff, or rescheduling notes..."
                     className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
                   />
                 </div>
@@ -450,10 +697,17 @@ export function BookingsManager({
                 {saveError && (
                   <p className="text-xs font-medium text-red-600">{saveError}</p>
                 )}
+                {saveWarning && (
+                  <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-900">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{saveWarning}</span>
+                  </div>
+                )}
                 {saveMessage && (
-                  <p className="text-xs font-medium text-emerald-700">
-                    {saveMessage}
-                  </p>
+                  <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{saveMessage}</span>
+                  </div>
                 )}
               </div>
             </div>
@@ -481,6 +735,59 @@ export function BookingsManager({
               </button>
             </div>
           </div>
+
+          {/* Confirmation Dialog inside Slide-Over */}
+          {confirmAction && (
+            <div
+              className="fixed inset-0 z-60 flex items-center justify-center p-4"
+              role="dialog"
+              aria-modal="true"
+            >
+              <div
+                className="fixed inset-0 bg-slate-900/50"
+                onClick={() => setConfirmAction(null)}
+                aria-hidden="true"
+              />
+              <div className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4">
+                <h3 className="text-base font-bold text-slate-900">
+                  {confirmAction === "confirm_booking"
+                    ? "Confirm Booking & Send WhatsApp"
+                    : "Send WhatsApp Confirmation"}
+                </h3>
+                <p className="text-sm text-slate-600">
+                  {confirmAction === "confirm_booking"
+                    ? `Confirm this booking and send a${
+                        whatsappMode === "mock" ? " simulated" : ""
+                      } WhatsApp appointment confirmation to ${selectedBooking.phone}?`
+                    : `Send the${
+                        whatsappMode === "mock" ? " simulated" : " approved"
+                      } WhatsApp appointment confirmation template to ${selectedBooking.phone}?`}
+                </p>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmAction(null)}
+                    className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void (confirmAction === "confirm_booking"
+                        ? handleConfirmAndSendWhatsApp()
+                        : handleResendWhatsApp())
+                    }
+                    className="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800"
+                  >
+                    {confirmAction === "confirm_booking"
+                      ? "Confirm & Send"
+                      : "Send Template"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
