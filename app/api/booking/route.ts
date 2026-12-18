@@ -10,6 +10,11 @@ import {
   validateBookingPayload,
   type BookingPayload,
 } from "@/lib/validation";
+import {
+  enqueueWhatsAppNotification,
+  getClinicSettings,
+} from "@/lib/whatsapp/provider";
+import { buildAppointmentRequestedMessage } from "@/lib/whatsapp/templates";
 
 export async function POST(request: Request) {
   try {
@@ -74,6 +79,8 @@ export async function POST(request: Request) {
       ),
       notes: sanitizeText(body.notes, INPUT_LIMITS.notesMax + 50),
       consent: Boolean(body.consent),
+      whatsappConsent: Boolean(body.whatsappConsent),
+      whatsappNumber: sanitizeText(body.whatsappNumber, INPUT_LIMITS.phoneMax + 10),
     };
 
     const errors = validateBookingPayload(payload);
@@ -89,6 +96,9 @@ export async function POST(request: Request) {
     }
 
     const normalizedPhone = normalizeIndianPhone(payload.phone);
+    const whatsappPhone = payload.whatsappConsent
+      ? normalizeIndianPhone(payload.whatsappNumber?.trim() || payload.phone)
+      : null;
     const emailMode = getEmailMode();
     const isSimulated = emailMode === "mock";
 
@@ -126,6 +136,8 @@ export async function POST(request: Request) {
         lead_id: leadId,
         full_name: payload.fullName,
         phone: normalizedPhone,
+        whatsapp_consent: Boolean(payload.whatsappConsent),
+        whatsapp_number: whatsappPhone,
         email: payload.email || null,
         service_needed: payload.serviceNeeded,
         preferred_date: payload.preferredDate,
@@ -216,12 +228,53 @@ export async function POST(request: Request) {
       }
     }
 
+    // 5. Record booking history & queue WhatsApp acknowledgement if opted in
+    let whatsappStatus = "not_sent";
+    if (bookingRow?.id) {
+      await supabase.from("booking_history").insert({
+        booking_id: bookingRow.id,
+        action: "requested",
+        new_status: "pending",
+        new_date: payload.preferredDate,
+        new_time: payload.preferredTime,
+        reason: "Patient submitted booking request via website",
+        changed_by: "patient",
+      });
+
+      if (payload.whatsappConsent && whatsappPhone) {
+        try {
+          const settings = await getClinicSettings(supabase);
+          const msgBody = buildAppointmentRequestedMessage({
+            patientName: payload.fullName,
+            clinicName: settings.clinic_name,
+            requestedDate: payload.preferredDate,
+            requestedTime: payload.preferredTime,
+          });
+          const waResult = await enqueueWhatsAppNotification(supabase, {
+            eventType: "APPOINTMENT_REQUESTED",
+            idempotencyKey: `requested:${bookingRow.id}`,
+            bookingId: bookingRow.id,
+            leadId,
+            recipientPhone: whatsappPhone,
+            recipientName: payload.fullName,
+            messageBody: msgBody,
+            dbProvider: settings.whatsapp_provider,
+          });
+          whatsappStatus = waResult.status;
+        } catch (waErr) {
+          // Never fail or roll back booking if WhatsApp queueing fails
+          console.error("[Booking API] WhatsApp acknowledgement queue error:", waErr);
+        }
+      }
+    }
+
     return NextResponse.json(
       {
         success: true,
         message: "Appointment request received.",
         email_delivery_status: emailResult.status,
         email_simulated: emailResult.simulated,
+        whatsapp_status: whatsappStatus,
         data: {
           fullName: payload.fullName,
           serviceNeeded: payload.serviceNeeded,

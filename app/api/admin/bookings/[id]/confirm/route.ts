@@ -1,8 +1,14 @@
+import { confirmBookingAndNotify } from "@/lib/bookings/confirm";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { jsonWithSession, requireAdminApi } from "@/lib/supabase/admin-api";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { BookingRecord } from "@/lib/types/database";
-import { INPUT_LIMITS, isValidUuid, sanitizeText } from "@/lib/validation";
+import {
+  BOOKING_TIME_SLOTS,
+  INPUT_LIMITS,
+  isValidUuid,
+  sanitizeText,
+} from "@/lib/validation";
 
 export async function POST(
   request: Request,
@@ -34,11 +40,18 @@ export async function POST(
       );
     }
 
-    let body: { admin_notes?: unknown } = {};
+    let body: {
+      admin_notes?: unknown;
+      confirmed_date?: unknown;
+      confirmed_time?: unknown;
+      doctor_id?: unknown;
+      doctor_name?: unknown;
+      force_override?: unknown;
+    } = {};
     try {
       const text = await request.text();
       if (text) {
-        body = JSON.parse(text) as { admin_notes?: unknown };
+        body = JSON.parse(text) as typeof body;
       }
     } catch {
       return jsonWithSession(
@@ -76,44 +89,63 @@ export async function POST(
       );
     }
 
-    const adminIdentity = auth.user.email || auth.user.id;
-    const nowIso = new Date().toISOString();
+    const targetDate =
+      typeof body.confirmed_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.confirmed_date.trim())
+        ? body.confirmed_date.trim()
+        : existing.preferred_date;
 
-    const bookingUpdates: Record<string, string | null> = {
-      status: "confirmed",
-      confirmed_at: nowIso,
-      confirmed_by: adminIdentity,
-      updated_at: nowIso,
-    };
+    const targetTime =
+      typeof body.confirmed_time === "string" &&
+      (BOOKING_TIME_SLOTS as readonly string[]).includes(body.confirmed_time.trim())
+        ? body.confirmed_time.trim()
+        : existing.preferred_time;
 
-    if (body.admin_notes !== undefined) {
-      const adminNotes =
-        body.admin_notes === null
+    const doctorId =
+      typeof body.doctor_id === "string" && isValidUuid(body.doctor_id.trim())
+        ? body.doctor_id.trim()
+        : existing.doctor_id ?? null;
+
+    const doctorName =
+      typeof body.doctor_name === "string"
+        ? sanitizeText(body.doctor_name, 100) || null
+        : existing.doctor_name ?? null;
+
+    const adminNotes =
+      body.admin_notes !== undefined
+        ? body.admin_notes === null
           ? ""
-          : sanitizeText(body.admin_notes, INPUT_LIMITS.notesMax);
-      bookingUpdates.admin_notes = adminNotes || null;
-    }
+          : sanitizeText(body.admin_notes, INPUT_LIMITS.notesMax)
+        : undefined;
 
-    const { data: confirmedBooking, error: confirmErr } = await supabase
-      .from("bookings")
-      .update(bookingUpdates)
-      .eq("id", id)
-      .select("*")
-      .single();
+    const result = await confirmBookingAndNotify(supabase, {
+      existing,
+      targetDate,
+      targetTime,
+      doctorId,
+      doctorName,
+      adminIdentity: auth.user.email || auth.user.id,
+      adminNotes,
+    });
 
-    if (confirmErr || !confirmedBooking) {
-      console.error("[Admin Booking Confirm Error]", confirmErr);
+    if (!result.ok) {
       return jsonWithSession(
-        { success: false, message: "Booking could not be confirmed." },
+        {
+          success: false,
+          conflict: result.conflict,
+          message: result.message,
+          conflictingBookings: result.conflictingBookings,
+          availableSlots: result.availableSlots,
+        },
         auth.refreshedSession,
-        500
+        result.status
       );
     }
 
     return jsonWithSession(
       {
         success: true,
-        data: confirmedBooking,
+        whatsapp_status: result.whatsappStatus,
+        data: result.data,
       },
       auth.refreshedSession
     );

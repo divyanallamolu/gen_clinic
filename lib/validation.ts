@@ -39,6 +39,8 @@ export interface BookingPayload {
   preferredTime: string;
   notes: string;
   consent: boolean;
+  whatsappConsent?: boolean;
+  whatsappNumber?: string;
   /** Hidden honeypot field — should remain empty for human submissions */
   website?: string;
 }
@@ -192,6 +194,14 @@ export function validateBookingPayload(
   if (!data.consent) {
     errors.consent =
       "Please confirm consent so our clinic team can contact you about your appointment.";
+  }
+
+  if (data.whatsappConsent && data.whatsappNumber?.trim()) {
+    const waNum = data.whatsappNumber.trim();
+    if (waNum.length > INPUT_LIMITS.phoneMax || !isValidIndianPhone(waNum)) {
+      errors.whatsappNumber =
+        "Please enter a valid 10-digit WhatsApp mobile number (or leave blank to use your phone number).";
+    }
   }
 
   return errors;

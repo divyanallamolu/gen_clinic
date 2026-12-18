@@ -41,3 +41,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local reference repos & whatsapp bridge session data
+/whatsmeow/
+/services/whatsapp-bridge/data/
+*.db
+*.db-wal
+*.db-shm
+# Go cache and binaries
+.gocache/
+*.exe
+
+*.exe~

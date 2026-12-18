@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Loader2,
   Mail,
+  MessageCircle,
   RefreshCw,
   Save,
   UserCheck,
@@ -18,8 +19,11 @@ import {
 } from "lucide-react";
 import {
   BOOKING_STATUSES,
+  type BookingHistoryRecord,
   type BookingRecord,
   type BookingStatus,
+  type DoctorRecord,
+  type NotificationJobRecord,
 } from "@/lib/types/database";
 import { BOOKING_TIME_SLOTS } from "@/lib/validation";
 import {
@@ -41,11 +45,25 @@ export function BookingDetailClient({
   const [editNotes, setEditNotes] = useState(initialBooking.admin_notes ?? "");
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [rescheduleDate, setRescheduleDate] = useState(
-    initialBooking.preferred_date
+    initialBooking.confirmed_date || initialBooking.preferred_date
   );
   const [rescheduleTime, setRescheduleTime] = useState(
-    initialBooking.preferred_time
+    initialBooking.confirmed_time || initialBooking.preferred_time
   );
+  const [rescheduleReason, setRescheduleReason] = useState("");
+  const [selectedDoctorId, setSelectedDoctorId] = useState(
+    initialBooking.doctor_id ?? ""
+  );
+  const [doctors, setDoctors] = useState<DoctorRecord[]>([]);
+  const [history, setHistory] = useState<BookingHistoryRecord[]>([]);
+  const [notifications, setNotifications] = useState<NotificationJobRecord[]>([]);
+  const [availability, setAvailability] = useState<{
+    hasConflict: boolean;
+    confirmedCount: number;
+    capacity: number;
+    conflictingBookings: Array<{ id: string; full_name: string; service_needed: string }>;
+    availableSlots: string[];
+  } | null>(null);
 
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -53,23 +71,39 @@ export function BookingDetailClient({
     text: string;
   } | null>(null);
 
-  const refreshDetail = async () => {
+  const refreshDetail = useCallback(async () => {
     setBusyAction("refresh");
     try {
       const res = await fetch(`/api/admin/bookings/${booking.id}`);
       const json = (await res.json()) as {
         success?: boolean;
         data?: BookingRecord;
+        history?: BookingHistoryRecord[];
+        doctors?: DoctorRecord[];
+        notifications?: NotificationJobRecord[];
+        availability?: typeof availability;
       };
       if (res.ok && json.success && json.data) {
         setBooking(json.data);
         setEditStatus(json.data.status);
         setEditNotes(json.data.admin_notes ?? "");
+        setSelectedDoctorId(json.data.doctor_id ?? "");
+        setHistory(json.history ?? []);
+        setDoctors(json.doctors ?? []);
+        setNotifications(json.notifications ?? []);
+        setAvailability(json.availability ?? null);
       }
     } finally {
       setBusyAction(null);
     }
-  };
+  }, [booking.id]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void refreshDetail();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [refreshDetail]);
 
   const handleConfirmBooking = async () => {
     setBusyAction("confirm");
@@ -79,15 +113,26 @@ export function BookingDetailClient({
       const res = await fetch(`/api/admin/bookings/${booking.id}/confirm`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ admin_notes: editNotes }),
+        body: JSON.stringify({
+          admin_notes: editNotes,
+          doctor_id: selectedDoctorId || null,
+        }),
       });
       const json = (await res.json()) as {
         success?: boolean;
+        conflict?: boolean;
         data?: BookingRecord;
         message?: string;
+        availableSlots?: string[];
       };
 
       if (!res.ok || !json.success || !json.data) {
+        if (json.conflict) {
+          setRescheduleOpen(true);
+          throw new Error(
+            `${json.message} Available slots: ${(json.availableSlots ?? []).join(", ") || "None on this date"}`
+          );
+        }
         throw new Error(json.message || "Unable to confirm booking.");
       }
 
@@ -95,13 +140,124 @@ export function BookingDetailClient({
       setEditStatus(json.data.status);
       setFeedback({
         type: "success",
-        text: "Booking confirmed successfully.",
+        text: "Booking confirmed and WhatsApp notification queued (if opted in).",
       });
+      void refreshDetail();
     } catch (err) {
       setFeedback({
         type: "error",
         text: err instanceof Error ? err.message : "Unable to confirm booking.",
       });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleRescheduleAndNotify = async () => {
+    setBusyAction("reschedule");
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/admin/bookings/${booking.id}/reschedule`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          new_date: rescheduleDate,
+          new_time: rescheduleTime,
+          doctor_id: selectedDoctorId || null,
+          reason: rescheduleReason,
+          admin_notes: editNotes,
+        }),
+      });
+      const json = (await res.json()) as {
+        success?: boolean;
+        notified?: boolean;
+        conflict?: boolean;
+        availableSlots?: string[];
+        data?: BookingRecord;
+        message?: string;
+      };
+      if (!res.ok || !json.success || !json.data) {
+        if (json.conflict) {
+          throw new Error(
+            `${json.message} Available slots: ${(json.availableSlots ?? []).join(", ") || "None"}`
+          );
+        }
+        throw new Error(json.message || "Unable to reschedule booking.");
+      }
+      setBooking(json.data);
+      setEditStatus(json.data.status);
+      setRescheduleOpen(false);
+      setRescheduleReason("");
+      setFeedback({
+        type: "success",
+        text: json.notified
+          ? "Appointment rescheduled and patient WhatsApp notification queued."
+          : "Appointment updated.",
+      });
+      void refreshDetail();
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "Unable to reschedule booking.",
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleCancelAndNotify = async () => {
+    if (
+      !window.confirm(
+        `Cancel appointment for ${booking.full_name} and notify via WhatsApp (if opted in)?`
+      )
+    ) {
+      return;
+    }
+    setBusyAction("cancelled");
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/admin/bookings/${booking.id}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: "Cancelled by clinic admin" }),
+      });
+      const json = (await res.json()) as {
+        success?: boolean;
+        data?: BookingRecord;
+        message?: string;
+      };
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json.message || "Unable to cancel booking.");
+      }
+      setBooking(json.data);
+      setEditStatus(json.data.status);
+      setFeedback({
+        type: "success",
+        text: "Booking cancelled, slot released, and WhatsApp notification queued.",
+      });
+      void refreshDetail();
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "Unable to cancel booking.",
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleRetryNotification = async (jobId: string) => {
+    setBusyAction(`retry-${jobId}`);
+    try {
+      const res = await fetch("/api/admin/whatsapp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ job_id: jobId }),
+      });
+      if (res.ok) {
+        setFeedback({ type: "success", text: "Notification re-queued." });
+        void refreshDetail();
+      }
     } finally {
       setBusyAction(null);
     }
@@ -192,6 +348,38 @@ export function BookingDetailClient({
           </button>
         </div>
       </div>
+
+      {/* Slot Conflict Warning */}
+      {availability?.hasConflict && booking.status === "pending" && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 space-y-1"
+        >
+          <div className="flex items-center gap-2 font-bold">
+            <AlertTriangle className="h-4 w-4 text-amber-700" />
+            <span>Time Slot Conflict Detected!</span>
+          </div>
+          <p className="text-xs">
+            Another confirmed appointment already occupies{" "}
+            <strong>
+              {booking.preferred_date} ({booking.preferred_time})
+            </strong>
+            :{" "}
+            {availability.conflictingBookings
+              .map((c) => `${c.full_name} (${c.service_needed})`)
+              .join(", ")}
+            .
+          </p>
+          <p className="text-xs">
+            Available alternative slots on {booking.preferred_date}:{" "}
+            <strong>
+              {availability.availableSlots.length > 0
+                ? availability.availableSlots.join(", ")
+                : "None — choose another date"}
+            </strong>
+          </p>
+        </div>
+      )}
 
       {/* Feedback Banner */}
       {feedback && (
@@ -287,19 +475,7 @@ export function BookingDetailClient({
             <button
               type="button"
               disabled={busyAction !== null}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    `Cancel appointment request for ${booking.full_name}?`
-                  )
-                ) {
-                  void handlePatchBooking(
-                    { status: "cancelled" },
-                    "Booking cancelled.",
-                    "cancelled"
-                  );
-                }
-              }}
+              onClick={() => void handleCancelAndNotify()}
               className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60"
             >
               <XCircle className="h-4 w-4" aria-hidden="true" />
@@ -308,11 +484,36 @@ export function BookingDetailClient({
           )}
         </div>
 
+        {/* Doctor Assignment */}
+        {doctors.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <label
+              htmlFor="booking-doctor"
+              className="text-xs font-semibold text-slate-700"
+            >
+              Assigned Doctor / Resource:
+            </label>
+            <select
+              id="booking-doctor"
+              value={selectedDoctorId}
+              onChange={(e) => setSelectedDoctorId(e.target.value)}
+              className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
+            >
+              <option value="">Any / Unassigned</option>
+              {doctors.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name} ({d.department})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         {/* Inline Reschedule Panel */}
         {rescheduleOpen && (
           <div className="rounded-xl border border-purple-200 bg-purple-50/50 p-4 space-y-3">
             <p className="text-xs font-bold uppercase tracking-wide text-purple-900">
-              Select New Appointment Slot
+              Assign Alternative Slot / Reschedule &amp; Notify Patient
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
@@ -320,7 +521,7 @@ export function BookingDetailClient({
                   htmlFor="reschedule-date"
                   className="block text-xs font-semibold text-slate-700"
                 >
-                  New Preferred Date
+                  New Appointment Date
                 </label>
                 <input
                   id="reschedule-date"
@@ -335,7 +536,7 @@ export function BookingDetailClient({
                   htmlFor="reschedule-time"
                   className="block text-xs font-semibold text-slate-700"
                 >
-                  New Preferred Time Slot
+                  New Time Slot
                 </label>
                 <select
                   id="reschedule-time"
@@ -351,24 +552,30 @@ export function BookingDetailClient({
                 </select>
               </div>
             </div>
+            <div>
+              <label
+                htmlFor="reschedule-reason"
+                className="block text-xs font-semibold text-slate-700"
+              >
+                Reason for Change (Optional)
+              </label>
+              <input
+                id="reschedule-reason"
+                type="text"
+                value={rescheduleReason}
+                onChange={(e) => setRescheduleReason(e.target.value)}
+                placeholder="e.g., Requested slot was already booked; assigned next available slot"
+                className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+              />
+            </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 disabled={busyAction !== null}
-                onClick={() =>
-                  void handlePatchBooking(
-                    {
-                      status: "rescheduled",
-                      preferred_date: rescheduleDate,
-                      preferred_time: rescheduleTime,
-                    },
-                    "Booking rescheduled.",
-                    "reschedule"
-                  )
-                }
+                onClick={() => void handleRescheduleAndNotify()}
                 className="rounded-xl bg-purple-700 px-4 py-2 text-xs font-semibold text-white hover:bg-purple-800 disabled:opacity-60"
               >
-                Save New Slot
+                Save &amp; Notify Patient
               </button>
               <button
                 type="button"
@@ -536,6 +743,97 @@ export function BookingDetailClient({
               <span>Save Changes</span>
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* WhatsApp Notification Status & Audit History */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+              <MessageCircle className="h-4 w-4 text-teal-700" />
+              <span>WhatsApp Notifications</span>
+            </h2>
+            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+              {booking.whatsapp_consent ? "Opted In" : "Not Opted In"}
+            </span>
+          </div>
+          {notifications.length === 0 ? (
+            <p className="text-xs text-slate-500">
+              No WhatsApp notifications queued for this booking yet.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {notifications.map((n) => (
+                <div
+                  key={n.id}
+                  className="flex items-center justify-between rounded-xl border border-slate-200 p-3 text-xs"
+                >
+                  <div>
+                    <p className="font-semibold text-slate-800">{n.event_type}</p>
+                    <p className="text-slate-500">
+                      {n.provider} • {formatAdminDate(n.created_at)}
+                    </p>
+                    {n.error_message && (
+                      <p className="text-red-600 mt-0.5">{n.error_message}</p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-800">
+                      {n.status}
+                    </span>
+                    {n.status === "failed" && (
+                      <button
+                        type="button"
+                        disabled={busyAction !== null}
+                        onClick={() => void handleRetryNotification(n.id)}
+                        className="rounded-lg bg-slate-900 px-2.5 py-1 font-semibold text-white hover:bg-slate-700"
+                      >
+                        Retry
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+          <h2 className="text-base font-bold text-slate-900">
+            Appointment Audit History
+          </h2>
+          {history.length === 0 ? (
+            <p className="text-xs text-slate-500">No history entries recorded yet.</p>
+          ) : (
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {history.map((h) => (
+                <div
+                  key={h.id}
+                  className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs space-y-1"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold uppercase text-slate-800">
+                      {h.action}
+                    </span>
+                    <span className="text-slate-500">
+                      {formatAdminDate(h.created_at)}
+                    </span>
+                  </div>
+                  {(h.previous_date || h.new_date) && (
+                    <p className="text-slate-700">
+                      {h.previous_date ? `${h.previous_date} (${h.previous_time}) → ` : ""}
+                      {h.new_date} ({h.new_time})
+                    </p>
+                  )}
+                  {h.reason && <p className="text-slate-600">Reason: {h.reason}</p>}
+                  {h.changed_by && (
+                    <p className="text-slate-400">By: {h.changed_by}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -1,5 +1,8 @@
+import { checkSlotAvailability } from "@/lib/bookings/availability";
+import { confirmBookingAndNotify } from "@/lib/bookings/confirm";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { jsonWithSession, requireAdminApi } from "@/lib/supabase/admin-api";
+import type { BookingRecord } from "@/lib/types/database";
 import {
   BOOKING_TIME_SLOTS,
   INPUT_LIMITS,
@@ -7,6 +10,7 @@ import {
   isValidUuid,
   sanitizeText,
 } from "@/lib/validation";
+import { supersedePendingBookingJobs } from "@/lib/whatsapp/provider";
 
 export async function GET(
   request: Request,
@@ -40,10 +44,43 @@ export async function GET(
       );
     }
 
+    const effDate = booking.confirmed_date || booking.preferred_date;
+    const effTime = booking.confirmed_time || booking.preferred_time;
+
+    const [historyRes, doctorsRes, notificationsRes, availability] =
+      await Promise.all([
+        supabase
+          .from("booking_history")
+          .select("*")
+          .eq("booking_id", id)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("doctors")
+          .select("*")
+          .eq("is_active", true)
+          .order("name", { ascending: true }),
+        supabase
+          .from("notification_jobs")
+          .select("*")
+          .eq("booking_id", id)
+          .order("created_at", { ascending: false })
+          .limit(20),
+        checkSlotAvailability(supabase, {
+          date: effDate,
+          time: effTime,
+          doctorId: booking.doctor_id ?? null,
+          excludeBookingId: id,
+        }),
+      ]);
+
     return jsonWithSession(
       {
         success: true,
         data: booking,
+        history: historyRes.data ?? [],
+        doctors: doctorsRes.data ?? [],
+        notifications: notificationsRes.data ?? [],
+        availability,
       },
       auth.refreshedSession
     );
@@ -165,6 +202,61 @@ export async function PATCH(
     }
 
     const supabase = createServerSupabaseClient();
+    const { data: existingRow, error: existingErr } = await supabase
+      .from("bookings")
+      .select("*")
+      .eq("id", id)
+      .single();
+
+    if (existingErr || !existingRow) {
+      return jsonWithSession(
+        { success: false, message: "Booking not found." },
+        auth.refreshedSession,
+        404
+      );
+    }
+
+    const existing = existingRow as BookingRecord;
+
+    // If transitioning to confirmed via PATCH (e.g. from BookingsManager status dropdown),
+    // run the full confirmation + APPOINTMENT_CONFIRMED notification workflow.
+    if (updates.status === "confirmed" && existing.status !== "confirmed") {
+      const targetDate = updates.preferred_date || existing.confirmed_date || existing.preferred_date;
+      const targetTime = updates.preferred_time || existing.confirmed_time || existing.preferred_time;
+      const confirmResult = await confirmBookingAndNotify(supabase, {
+        existing,
+        targetDate,
+        targetTime,
+        doctorId: existing.doctor_id ?? null,
+        doctorName: existing.doctor_name ?? null,
+        adminIdentity: auth.user.email || auth.user.id,
+        adminNotes: updates.admin_notes !== undefined ? updates.admin_notes : undefined,
+      });
+
+      if (!confirmResult.ok) {
+        return jsonWithSession(
+          {
+            success: false,
+            conflict: confirmResult.conflict,
+            message: confirmResult.message,
+            conflictingBookings: confirmResult.conflictingBookings,
+            availableSlots: confirmResult.availableSlots,
+          },
+          auth.refreshedSession,
+          confirmResult.status
+        );
+      }
+
+      return jsonWithSession(
+        {
+          success: true,
+          whatsapp_status: confirmResult.whatsappStatus,
+          data: confirmResult.data,
+        },
+        auth.refreshedSession
+      );
+    }
+
     const { data, error } = await supabase
       .from("bookings")
       .update(updates)
@@ -179,6 +271,10 @@ export async function PATCH(
         auth.refreshedSession,
         error?.code === "PGRST116" ? 404 : 500
       );
+    }
+
+    if (updates.status === "cancelled" && existing.status !== "cancelled") {
+      await supersedePendingBookingJobs(supabase, id);
     }
 
     return jsonWithSession(
